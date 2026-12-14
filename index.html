@@ -59,6 +59,10 @@
           </svg>
           <span id="sound-label">Sound On</span>
         </button>
+
+        <button id="btn-help" class="utility-btn" type="button" aria-haspopup="dialog" aria-controls="welcome-dialog">
+          Help
+        </button>
       </div>
     </header>
 
@@ -324,7 +328,20 @@
     Feedback
   </button>
 
-  <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-title" aria-describedby="feedback-description">
+  <dialog id="welcome-dialog" class="app-dialog" aria-labelledby="welcome-title" aria-describedby="welcome-description">
+    <h2 id="welcome-title">Welcome to FretFlow</h2>
+    <p id="welcome-description">Learn where notes are on all six guitar strings, from open strings through the 12th fret.</p>
+    <ul class="welcome-steps">
+      <li><strong>Choose your strings.</strong> Use Focus Strings to practice one string, several, or all six.</li>
+      <li><strong>Learn Mode:</strong> Press Start Flash and try to name each highlighted note before it’s revealed. Use Peek Notes to see the note names on your selected strings.</li>
+      <li><strong>Test Mode:</strong> Name the note at a highlighted fret, find the fret for a given note, or mix both question types.</li>
+    </ul>
+    <form method="dialog">
+      <button class="primary-btn" type="submit" autofocus>Got it</button>
+    </form>
+  </dialog>
+
+  <dialog id="feedback-dialog" class="app-dialog" aria-labelledby="feedback-title" aria-describedby="feedback-description">
     <h2 id="feedback-title">Share feedback</h2>
     <p id="feedback-description">Report a bug or suggest an improvement. Both options open GitHub in a new tab.</p>
     <div class="feedback-actions">

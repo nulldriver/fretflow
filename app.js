@@ -81,6 +81,7 @@ const state = {
   includeOpen: true,
   peekNotes: false,
   soundEnabled: true,
+  hasSeenWelcome: false,
 
   // Learn mode state
   learn: {
@@ -128,6 +129,8 @@ function cacheDom() {
   dom.peekLabel = document.getElementById('peek-label');
   dom.btnSound = document.getElementById('btn-sound');
   dom.soundLabel = document.getElementById('sound-label');
+  dom.btnHelp = document.getElementById('btn-help');
+  dom.welcomeDialog = document.getElementById('welcome-dialog');
   dom.btnFeedback = document.getElementById('btn-feedback');
   dom.feedbackDialog = document.getElementById('feedback-dialog');
 
@@ -248,6 +251,8 @@ function loadSavedState() {
     if (typeof saved.bestStreak === 'number') {
       state.test.stats.bestStreak = saved.bestStreak;
     }
+    // Preferences saved before the welcome dialog indicate a returning user.
+    state.hasSeenWelcome = saved.hasSeenWelcome !== false;
   } catch {
     // Ignore storage read issues
   }
@@ -268,6 +273,7 @@ function saveState() {
         mysteryDurationMs: state.learn.mysteryDurationMs,
         quizType: state.test.quizType,
         bestStreak: state.test.stats.bestStreak,
+        hasSeenWelcome: state.hasSeenWelcome,
       })
     );
   } catch {
@@ -1445,18 +1451,27 @@ function bindEvents() {
     submitFretAnswer(fret);
   });
 
+  dom.btnHelp.addEventListener('click', () => dom.welcomeDialog.showModal());
+  dom.welcomeDialog.addEventListener('close', () => {
+    if (!state.hasSeenWelcome) {
+      state.hasSeenWelcome = true;
+      saveState();
+    }
+    dom.btnHelp.focus({ preventScroll: true });
+  });
+
   dom.btnFeedback.addEventListener('click', () => dom.feedbackDialog.showModal());
   dom.feedbackDialog.addEventListener('close', () => dom.btnFeedback.focus({ preventScroll: true }));
 
   // Global keyboard shortcuts
   window.addEventListener('keydown', (e) => {
-    if (dom.feedbackDialog.open) return;
+    if (dom.welcomeDialog.open || dom.feedbackDialog.open) return;
     const activeElement = document.activeElement;
     const tag = activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (
       (e.code === 'Space' || e.code === 'Enter') &&
-      activeElement?.matches('.string-pill, .string-badge-btn, .feedback-tab')
+      activeElement?.matches('.string-pill, .string-badge-btn, [aria-haspopup="dialog"]')
     ) return;
 
     if (state.mode === 'learn') {
@@ -1494,6 +1509,7 @@ function init() {
   updateControlStates();
   updateLearnReadout();
   renderFretboardState();
+  if (!state.hasSeenWelcome) dom.welcomeDialog.showModal();
 }
 
 init();

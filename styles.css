@@ -1586,7 +1586,7 @@ input {
   outline-offset: -4px;
 }
 
-.feedback-dialog {
+.app-dialog {
   position: fixed;
   inset: 0;
   width: min(26rem, calc(100% - 2rem));
@@ -1602,16 +1602,16 @@ input {
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
 }
 
-.feedback-dialog::backdrop {
+.app-dialog::backdrop {
   background: rgba(0, 0, 0, 0.65);
 }
 
-.feedback-dialog h2 {
+.app-dialog h2 {
   margin: 0;
   font-size: 1.15rem;
 }
 
-.feedback-dialog p {
+.app-dialog p {
   margin: 8px 0 16px;
   color: var(--text-secondary);
   font-size: 0.9rem;
@@ -1632,9 +1632,25 @@ input {
   text-decoration: none;
 }
 
-.feedback-dialog form {
+.app-dialog form {
   margin-top: 12px;
   text-align: right;
+}
+
+.welcome-steps {
+  margin: 0 0 16px;
+  padding-inline-start: 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.welcome-steps li + li {
+  margin-top: 8px;
+}
+
+.welcome-steps strong {
+  color: var(--text-primary);
 }
 
 @media (max-width: 900px) {
