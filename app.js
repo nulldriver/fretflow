@@ -128,6 +128,8 @@ function cacheDom() {
   dom.peekLabel = document.getElementById('peek-label');
   dom.btnSound = document.getElementById('btn-sound');
   dom.soundLabel = document.getElementById('sound-label');
+  dom.btnFeedback = document.getElementById('btn-feedback');
+  dom.feedbackDialog = document.getElementById('feedback-dialog');
 
   dom.stringSelector = document.getElementById('string-selector');
   dom.noteFilterGroup = document.getElementById('note-filter-group');
@@ -1443,14 +1445,18 @@ function bindEvents() {
     submitFretAnswer(fret);
   });
 
+  dom.btnFeedback.addEventListener('click', () => dom.feedbackDialog.showModal());
+  dom.feedbackDialog.addEventListener('close', () => dom.btnFeedback.focus({ preventScroll: true }));
+
   // Global keyboard shortcuts
   window.addEventListener('keydown', (e) => {
+    if (dom.feedbackDialog.open) return;
     const activeElement = document.activeElement;
     const tag = activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (
       (e.code === 'Space' || e.code === 'Enter') &&
-      activeElement?.matches('.string-pill, .string-badge-btn')
+      activeElement?.matches('.string-pill, .string-badge-btn, .feedback-tab')
     ) return;
 
     if (state.mode === 'learn') {

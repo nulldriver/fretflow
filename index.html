@@ -320,6 +320,22 @@
     </section>
   </div>
 
+  <button id="btn-feedback" class="feedback-tab" type="button" aria-haspopup="dialog" aria-controls="feedback-dialog">
+    Feedback
+  </button>
+
+  <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-title" aria-describedby="feedback-description">
+    <h2 id="feedback-title">Share feedback</h2>
+    <p id="feedback-description">Report a bug or suggest an improvement. Both options open GitHub in a new tab.</p>
+    <div class="feedback-actions">
+      <a class="secondary-btn" href="https://github.com/nulldriver/fretflow/issues/new?template=bug_report.yml" target="_blank" rel="noopener" autofocus>Report a bug</a>
+      <a class="secondary-btn" href="https://github.com/nulldriver/fretflow/issues/new?template=feature_request.yml" target="_blank" rel="noopener">Request a feature</a>
+    </div>
+    <form method="dialog">
+      <button class="ghost-btn" type="submit">Close</button>
+    </form>
+  </dialog>
+
   <script type="module" src="./app.js"></script>
 </body>
 </html>

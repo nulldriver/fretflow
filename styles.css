@@ -1558,6 +1558,85 @@ input {
   border-color: var(--accent-cyan);
 }
 
+/* ================= FEEDBACK ================= */
+.feedback-tab {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  z-index: 10;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  padding: 14px 8px;
+  border: 1px solid var(--accent-amber);
+  border-right: 0;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  background: var(--bg-surface-elevated);
+  color: var(--accent-amber-bright);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.feedback-tab:hover {
+  background: var(--bg-surface-hover);
+}
+
+.feedback-tab:focus-visible {
+  outline: 2px solid var(--accent-amber-bright);
+  outline-offset: -4px;
+}
+
+.feedback-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+
+.feedback-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.feedback-dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.feedback-dialog p {
+  margin: 8px 0 16px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.feedback-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 8px;
+  max-width: 21rem;
+  margin-inline: auto;
+}
+
+.feedback-actions a {
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+.feedback-dialog form {
+  margin-top: 12px;
+  text-align: right;
+}
+
 @media (max-width: 900px) {
   .topbar {
     flex-wrap: wrap;
