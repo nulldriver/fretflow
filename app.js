@@ -88,7 +88,7 @@ const state = {
     flashDurationMs: 1700,
     gapDurationMs: 360,
     mysteryDurationMs: 800,
-    thinkFirst: false,
+    thinkFirst: true,
     deck: new ShuffledDeck([]),
     activeNote: null,
     phase: 'idle', // 'idle' | 'mystery' | 'revealed' | 'gap' | 'explore'

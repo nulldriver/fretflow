@@ -10,7 +10,7 @@ An interactive, zero-dependency web application for mastering the notes across a
 - **Learn Mode (Momentary Random Flash)**:
   - Uses a non-repeating shuffled deck to flash each note on your selected string momentarily before reshuffling for the next round.
   - **Flash Speed Slider (`5.0s` → `0.65s`)**: Continuous logarithmic slider with magnetic detents and clickable presets (`Relaxed 5s`, `Slow 3s`, `Medium 1.7s`, `Fast 1s`, `Blitz .65s`).
-  - **Show `'?'` First (`5.0s` → `0.4s`)**: Optional active-recall delay with its own toggle switch and magnetic detent slider (`Relaxed 5s`, `Slow 2.5s`, `Medium 1.5s`, `Fast .8s`, `Blitz .4s`) that highlights the target fret with `?` before revealing the note name.
+  - **Show `'?'` First (`5.0s` → `0.4s`)**: Active-recall delay, enabled by default, with its own toggle switch and magnetic detent slider (`Relaxed 5s`, `Slow 2.5s`, `Medium 1.5s`, `Fast .8s`, `Blitz .4s`) that highlights the target fret with `?` before revealing the note name.
   - **Peek Notes & Free Exploration**: Toggle a reference overlay of all notes on your focused string, or click any fret while paused to hear its pitch and inspect its note.
 - **Test Mode (Bidirectional Note ↔ Fret Quiz)**:
   - **Given Fret → Name Note**: Highlights a `?` on your focused string; answer via the chromatic note pad or keyboard input (e.g., `F#` or `Gb`).
