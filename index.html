@@ -43,7 +43,7 @@
       </nav>
 
       <div class="topbar-actions">
-        <button id="btn-peek" class="utility-btn" type="button" title="Toggle reference view of all notes on the selected string">
+        <button id="btn-peek" class="utility-btn" type="button" title="Toggle reference view of all notes on the selected strings">
           <svg viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
             <path d="M2.2 10C3.8 6.3 6.7 4.5 10 4.5C13.3 4.5 16.2 6.3 17.8 10C16.2 13.7 13.3 15.5 10 15.5C6.7 15.5 3.8 13.7 2.2 10Z" stroke="currentColor" stroke-width="1.6"/>
             <circle cx="10" cy="10" r="2.6" stroke="currentColor" stroke-width="1.6"/>
@@ -65,8 +65,8 @@
     <!-- String Selector & Filter Controls -->
     <section class="control-strip" aria-label="String Selection and Note Filters">
       <div class="control-group string-selector-group">
-        <span class="control-label">Focus String</span>
-        <div id="string-selector" class="pill-row" role="group" aria-label="Select Guitar String">
+        <span class="control-label">Focus Strings</span>
+        <div id="string-selector" class="pill-row" role="group" aria-label="Select Guitar Strings">
           <!-- Populated dynamically: 6th Low E -> 1st High e + All 6 -->
         </div>
       </div>
@@ -104,10 +104,10 @@
       <div class="fretboard-header-row">
         <div class="stage-status">
           <span id="active-string-badge" class="focus-pill">Focusing: 6th · Low E</span>
-          <span id="fretboard-hint" class="stage-hint">Notes flash randomly along your focused string</span>
+          <span id="fretboard-hint" class="stage-hint">Notes flash randomly along your focused strings</span>
         </div>
         <div class="orientation-legend">
-          <span class="legend-item"><span class="legend-swatch focused"></span> Focused String</span>
+          <span class="legend-item"><span class="legend-swatch focused"></span> Focused Strings</span>
           <span class="legend-item">Top: 1st (High e) · Bottom: 6th (Low E)</span>
         </div>
       </div>
@@ -146,7 +146,7 @@
             <div id="learn-big-note" class="big-note-badge idle">—</div>
             <div class="flash-meta">
               <div id="learn-position-title" class="flash-pos-title">Press Start Flash to begin</div>
-              <div id="learn-position-sub" class="flash-pos-sub">Each note on your selected string will appear momentarily in random order.</div>
+              <div id="learn-position-sub" class="flash-pos-sub">Each note on your selected strings will appear momentarily in random order.</div>
             </div>
           </div>
 
@@ -158,13 +158,13 @@
         <!-- Playback & Timing Controls -->
         <div class="learn-controls-card">
           <div class="primary-transport-row">
-            <button id="btn-learn-toggle" class="primary-btn" type="button">
+            <button id="btn-learn-toggle" class="primary-btn" type="button" disabled>
               <span id="learn-toggle-icon">▶</span>
               <span id="learn-toggle-text">Start Flash</span>
               <kbd class="key-hint">Space</kbd>
             </button>
 
-            <button id="btn-learn-step" class="secondary-btn" type="button" title="Flash next random note immediately">
+            <button id="btn-learn-step" class="secondary-btn" type="button" title="Flash next random note immediately" disabled>
               Next Note →
             </button>
           </div>

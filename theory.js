@@ -92,22 +92,23 @@ export function getMatchingFretsOnString(stringNumber, targetPc, includeOpen = t
 
 /**
  * Builds the candidate pool of fretboard positions for the active string selection and filters.
- * selectedString: number (1..6) or 'all'
+ * selectedStrings: iterable of string numbers (1..6)
+ * selectedString: legacy single-string number (1..6) or 'all', used when selectedStrings is omitted
  * noteFilter: 'all' | 'naturals' | 'accidentals'
  * includeOpen: boolean (whether Fret 0 is included alongside Frets 1..12)
  */
-export function buildNotePool({ selectedString = 6, noteFilter = 'all', includeOpen = true }) {
-  const targetStrings =
-    selectedString === 'all'
-      ? STRINGS_LOW_TO_HIGH.map((s) => s.number)
-      : [Number(selectedString)];
+export function buildNotePool({ selectedStrings, selectedString = 6, noteFilter = 'all', includeOpen = true }) {
+  const targets = new Set(
+    selectedStrings ?? (selectedString === 'all' ? STRINGS.map((str) => str.number) : [Number(selectedString)])
+  );
 
   const minFret = includeOpen ? 0 : 1;
   const pool = [];
 
-  for (const sNum of targetStrings) {
+  for (const str of STRINGS_LOW_TO_HIGH) {
+    if (!targets.has(str.number)) continue;
     for (let fret = minFret; fret <= MAX_FRET; fret++) {
-      const note = getNoteAt(sNum, fret);
+      const note = getNoteAt(str.number, fret);
       if (noteFilter === 'naturals' && !note.isNatural) continue;
       if (noteFilter === 'accidentals' && note.isNatural) continue;
       pool.push(note);

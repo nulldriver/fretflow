@@ -934,7 +934,7 @@ input {
   transition: transform 0.12s ease, box-shadow 0.15s ease;
 }
 
-.primary-btn:hover {
+.primary-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 6px 20px rgba(245, 158, 11, 0.38);
 }
@@ -974,7 +974,7 @@ input {
   transition: all 0.14s ease;
 }
 
-.secondary-btn:hover {
+.secondary-btn:hover:not(:disabled) {
   background: var(--bg-surface-hover);
   border-color: rgba(255, 255, 255, 0.28);
 }
@@ -997,9 +997,16 @@ input {
   transition: all 0.14s ease;
 }
 
-.ghost-btn:hover {
+.ghost-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
+}
+
+.primary-btn:disabled,
+.secondary-btn:disabled,
+.ghost-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .settings-row {

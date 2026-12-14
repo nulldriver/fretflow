@@ -5,7 +5,6 @@ import {
   MAX_FRET,
   INLAY_SINGLE_FRETS,
   INLAY_DOUBLE_FRETS,
-  getStringByNumber,
   getNoteAt,
   formatPitchClass,
   formatNote,
@@ -17,6 +16,7 @@ import {
 import { guitarAudio } from './audio.js';
 
 const STORAGE_KEY = 'fretflow_prefs_v1';
+const ALL_STRING_NUMBERS = STRINGS_LOW_TO_HIGH.map((str) => str.number);
 
 // Logarithmic slider scales: slow/long on left (t=0) down to fast/short on right (t=1000)
 const SPEED_MAX_MS = 5000;
@@ -75,7 +75,7 @@ const ORDINALS = {
 
 const state = {
   mode: 'learn', // 'learn' | 'test'
-  selectedString: 6, // 1..6 or 'all'
+  selectedStrings: new Set([6]),
   noteFilter: 'all', // 'all' | 'naturals' | 'accidentals'
   accidentalStyle: 'sharp', // 'sharp' | 'flat' | 'both'
   includeOpen: true,
@@ -203,8 +203,14 @@ function loadSavedState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    if (saved.selectedString !== undefined) {
-      state.selectedString = saved.selectedString === 'all' ? 'all' : Number(saved.selectedString);
+    if (Array.isArray(saved.selectedStrings)) {
+      state.selectedStrings = new Set(
+        ALL_STRING_NUMBERS.filter((num) => saved.selectedStrings.includes(num))
+      );
+    } else if (saved.selectedString === 'all') {
+      state.selectedStrings = new Set(ALL_STRING_NUMBERS);
+    } else if (ALL_STRING_NUMBERS.includes(Number(saved.selectedString))) {
+      state.selectedStrings = new Set([Number(saved.selectedString)]);
     }
     if (['all', 'naturals', 'accidentals'].includes(saved.noteFilter)) {
       state.noteFilter = saved.noteFilter;
@@ -250,7 +256,7 @@ function saveState() {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        selectedString: state.selectedString,
+        selectedStrings: [...state.selectedStrings],
         noteFilter: state.noteFilter,
         accidentalStyle: state.accidentalStyle,
         includeOpen: state.includeOpen,
@@ -278,7 +284,7 @@ function buildStringSelector() {
     btn.className = 'string-pill';
     btn.dataset.string = String(str.number);
     btn.innerHTML = `<span class="str-num">${str.number}</span><span>${str.number === 6 ? 'Low E' : str.number === 1 ? 'High e' : str.shortName}</span>`;
-    btn.addEventListener('click', () => selectString(str.number));
+    btn.addEventListener('click', () => toggleString(str.number));
     dom.stringSelector.appendChild(btn);
   }
 
@@ -287,7 +293,12 @@ function buildStringSelector() {
   allBtn.className = 'string-pill';
   allBtn.dataset.string = 'all';
   allBtn.innerHTML = `<span class="str-num">1–6</span><span>All 6 Strings</span>`;
-  allBtn.addEventListener('click', () => selectString('all'));
+  allBtn.addEventListener('click', () => {
+    if (state.selectedStrings.size === STRINGS.length) return;
+    state.selectedStrings = new Set(ALL_STRING_NUMBERS);
+    saveState();
+    applyPoolChange();
+  });
   dom.stringSelector.appendChild(allBtn);
 }
 
@@ -372,11 +383,11 @@ function buildFretboard() {
     const badgeBtn = document.createElement('button');
     badgeBtn.type = 'button';
     badgeBtn.className = 'string-badge-btn';
-    badgeBtn.title = `Focus on ${str.label} string`;
+    badgeBtn.title = `Toggle string ${str.number} for practice`;
     badgeBtn.textContent = `${str.number} ${str.shortName}`;
     badgeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      selectString(str.number);
+      toggleString(str.number);
     });
     stringBadgeMap.set(str.number, badgeBtn);
     openContainer.appendChild(badgeBtn);
@@ -578,6 +589,14 @@ function formatFretLabel(fret) {
   return fret === 0 ? 'Open (Fret 0)' : `Fret ${fret}`;
 }
 
+function formatStringSelection() {
+  if (state.selectedStrings.size === 0) return 'No strings selected';
+  if (state.selectedStrings.size === STRINGS.length) return 'All 6 Strings';
+  return STRINGS_LOW_TO_HIGH.filter((str) => state.selectedStrings.has(str.number))
+    .map((str) => str.label)
+    .join(' / ');
+}
+
 function animateStringPluck(stringNumber) {
   const row = stringRowMap.get(stringNumber);
   if (!row) return;
@@ -595,7 +614,7 @@ function playNoteFeedback(note) {
 
 function rebuildDecks() {
   const pool = buildNotePool({
-    selectedString: state.selectedString,
+    selectedStrings: state.selectedStrings,
     noteFilter: state.noteFilter,
     includeOpen: state.includeOpen,
   });
@@ -631,9 +650,12 @@ function updateControlStates() {
   // String selector pills
   for (const btn of dom.stringSelector.querySelectorAll('.string-pill')) {
     const val = btn.dataset.string;
-    const matches =
-      state.selectedString === 'all' ? val === 'all' : Number(val) === state.selectedString;
-    btn.classList.toggle('active', matches);
+    const isSelectAll = val === 'all';
+    const selected = isSelectAll
+      ? state.selectedStrings.size === STRINGS.length
+      : state.selectedStrings.has(Number(val));
+    btn.classList.toggle('active', selected);
+    if (!isSelectAll) btn.setAttribute('aria-pressed', String(selected));
   }
 
   // Note filter buttons
@@ -677,13 +699,14 @@ function updateControlStates() {
   }
 
   // Stage header badge & hint
-  const focusLabel =
-    state.selectedString === 'all'
-      ? 'All 6 Strings'
-      : getStringByNumber(state.selectedString)?.label || '';
-  dom.activeStringBadge.textContent = `Focusing: ${focusLabel}`;
+  const focusLabel = formatStringSelection();
+  dom.activeStringBadge.textContent = state.selectedStrings.size
+    ? `Focusing: ${focusLabel}`
+    : focusLabel;
 
-  if (isLearn) {
+  if (state.selectedStrings.size === 0) {
+    dom.fretboardHint.textContent = 'Select one or more strings to practice';
+  } else if (isLearn) {
     dom.fretboardHint.textContent = state.learn.isRunning
       ? 'Watch the fretboard as each note flashes momentarily in random order'
       : 'Press Start Flash for random momentary drills, or click any fret to hear and inspect it';
@@ -704,21 +727,17 @@ function updateControlStates() {
 function renderFretboardState() {
   const isLearn = state.mode === 'learn';
   const q = state.test.currentQuestion;
-
-  // Determine which string(s) should be visually illuminated
-  const highlightedString =
-    !isLearn && q
-      ? q.note.stringNumber
-      : state.selectedString;
+  const canExplore = isLearn && !state.learn.isRunning && state.selectedStrings.size > 0;
 
   for (const str of STRINGS) {
     const row = stringRowMap.get(str.number);
     const badge = stringBadgeMap.get(str.number);
     const isFocused =
-      highlightedString === 'all' || Number(highlightedString) === str.number;
+      !isLearn && q ? q.note.stringNumber === str.number : state.selectedStrings.has(str.number);
 
     row.classList.toggle('focused', isFocused);
     row.classList.toggle('dimmed', !isFocused);
+    badge.setAttribute('aria-pressed', String(state.selectedStrings.has(str.number)));
 
     // Mask the open-string note letter on the nut badge ONLY when Test Mode is actively asking
     // "What note is Open (Fret 0)?" on that specific string so we don't give away the answer
@@ -745,7 +764,7 @@ function renderFretboardState() {
 
     // Determine clickability
     let clickable = false;
-    if (isLearn && !state.learn.isRunning) {
+    if (canExplore) {
       clickable = true;
     } else if (!isLearn && q && !q.answered && q.direction === 'note-to-fret') {
       clickable = sNum === q.note.stringNumber && fret >= minFret;
@@ -756,7 +775,7 @@ function renderFretboardState() {
   // 1. Optional Peek Reference Layer (Learn Mode only)
   if (isLearn && state.peekNotes) {
     const pool = buildNotePool({
-      selectedString: state.selectedString,
+      selectedStrings: state.selectedStrings,
       noteFilter: state.noteFilter,
       includeOpen: state.includeOpen,
     });
@@ -864,32 +883,30 @@ function resetLearnProgressBar() {
 
 function updateLearnReadout() {
   const { isRunning, activeNote, phase, round, indexInRound, totalInRound } = state.learn;
+  const hasSelectedStrings = state.selectedStrings.size > 0;
   dom.learnCycleBadge.textContent = `Round ${round} · ${indexInRound} / ${totalInRound}`;
 
   dom.btnLearnToggle.classList.toggle('running', isRunning);
+  dom.btnLearnToggle.disabled = !hasSelectedStrings;
+  dom.btnLearnStep.disabled = !hasSelectedStrings;
   dom.learnToggleIcon.textContent = isRunning ? '⏸' : '▶';
   dom.learnToggleText.textContent = isRunning ? 'Pause Flash' : 'Start Flash';
-
-  if (!activeNote || phase === 'idle') {
-    dom.learnBigNote.textContent = '—';
-    dom.learnBigNote.className = 'big-note-badge idle';
-    dom.learnPosTitle.textContent = isRunning
-      ? 'Get ready…'
-      : 'Press Start Flash to begin';
-    dom.learnPosSub.textContent =
-      'Each note on your selected string will appear momentarily in random order.';
-    return;
-  }
 
   if (phase === 'gap') {
     dom.learnBigNote.textContent = '·';
     dom.learnBigNote.className = 'big-note-badge idle';
     dom.learnPosTitle.textContent = 'Next note incoming…';
-    dom.learnPosSub.textContent = `Focusing on ${
-      state.selectedString === 'all'
-        ? 'All 6 Strings'
-        : getStringByNumber(state.selectedString)?.label
-    }`;
+    dom.learnPosSub.textContent = `Focusing on ${formatStringSelection()}`;
+    return;
+  }
+
+  if (!activeNote || phase === 'idle') {
+    dom.learnBigNote.textContent = '—';
+    dom.learnBigNote.className = 'big-note-badge idle';
+    dom.learnPosTitle.textContent = hasSelectedStrings ? 'Press Start Flash to begin' : 'Select a string to begin';
+    dom.learnPosSub.textContent = hasSelectedStrings
+      ? 'Each note on your selected strings will appear momentarily in random order.'
+      : 'Choose one or more strings above to start a flash drill.';
     return;
   }
 
@@ -915,9 +932,10 @@ function updateLearnReadout() {
 }
 
 function flashNextLearnNote(keepLooping) {
-  clearLearnTimer();
+  if (state.selectedStrings.size === 0) return;
   const draw = state.learn.deck.next();
   if (!draw) return;
+  clearLearnTimer();
 
   state.learn.activeNote = draw.item;
   state.learn.indexInRound = draw.indexInRound;
@@ -970,7 +988,7 @@ function flashNextLearnNote(keepLooping) {
 function toggleLearnRunning() {
   if (state.learn.isRunning) {
     stopLearnRunning();
-  } else {
+  } else if (state.selectedStrings.size > 0) {
     state.learn.isRunning = true;
     updateControlStates();
     flashNextLearnNote(true);
@@ -1020,27 +1038,23 @@ function resetStats() {
 function nextQuizQuestion() {
   clearTestAutoNext();
   const draw = state.test.deck.next();
-  if (!draw) return;
+  state.test.currentQuestion = null;
+  if (draw) {
+    const note = draw.item;
+    let direction = state.test.quizType;
+    if (direction === 'mixed') {
+      direction = Math.random() < 0.5 ? 'fret-to-note' : 'note-to-fret';
+    }
 
-  let direction = state.test.quizType;
-  if (direction === 'mixed') {
-    direction = Math.random() < 0.5 ? 'fret-to-note' : 'note-to-fret';
+    state.test.currentQuestion = {
+      note,
+      direction,
+      validFrets: getMatchingFretsOnString(note.stringNumber, note.pc, state.includeOpen),
+      answered: false,
+      wasCorrect: null,
+      userGuess: null,
+    };
   }
-
-  const validFrets = getMatchingFretsOnString(
-    draw.item.stringNumber,
-    draw.item.pc,
-    state.includeOpen
-  );
-
-  state.test.currentQuestion = {
-    note: draw.item,
-    direction,
-    validFrets,
-    answered: false,
-    wasCorrect: null,
-    userGuess: null,
-  };
 
   // Clear previous button highlight states & inputs
   for (const btn of document.querySelectorAll('.answer-btn')) {
@@ -1057,13 +1071,21 @@ function nextQuizQuestion() {
 
 function renderQuizPrompt() {
   const q = state.test.currentQuestion;
-  if (!q) return;
+  dom.btnReplayTone.disabled = !q;
+  dom.btnSkipQuestion.disabled = !q;
+  dom.answerPadNotes.classList.toggle('hidden', q?.direction !== 'fret-to-note');
+  dom.answerPadFrets.classList.toggle('hidden', q?.direction !== 'note-to-fret');
 
-  const isFretToNote = q.direction === 'fret-to-note';
-  dom.answerPadNotes.classList.toggle('hidden', !isFretToNote);
-  dom.answerPadFrets.classList.toggle('hidden', isFretToNote);
+  if (!q) {
+    dom.quizDirectionTag.textContent = 'Test Mode';
+    dom.quizTargetBadge.textContent = '—';
+    dom.quizTargetBadge.className = 'big-note-badge idle';
+    dom.quizQuestionText.textContent = 'Select a string to begin';
+    dom.quizSubHint.textContent = 'Choose one or more strings above to start the quiz.';
+    return;
+  }
 
-  if (isFretToNote) {
+  if (q.direction === 'fret-to-note') {
     dom.quizDirectionTag.textContent = 'Given Fret → Name the Note';
     dom.quizTargetBadge.textContent = q.note.fret === 0 ? '0' : String(q.note.fret);
     dom.quizTargetBadge.className = 'big-note-badge prompt';
@@ -1194,8 +1216,8 @@ function handleFretboardCellClick(stringNumber, fret) {
     return;
   }
 
-  // Learn Mode: when paused, clicking any fret previews its sound & note momentarily
-  if (!state.learn.isRunning) {
+  // Learn Mode: when paused with a string selected, clicking a fret previews its note.
+  if (!state.learn.isRunning && state.selectedStrings.size > 0) {
     clearLearnTimer();
     const note = getNoteAt(stringNumber, fret);
     if (!note) return;
@@ -1235,29 +1257,25 @@ function setMode(newMode) {
   }
 }
 
-function selectString(target) {
-  state.selectedString = target === 'all' ? 'all' : Number(target);
+function toggleString(stringNumber) {
+  if (!state.selectedStrings.delete(stringNumber)) {
+    state.selectedStrings.add(stringNumber);
+  }
   saveState();
   applyPoolChange();
 }
 
 function applyPoolChange() {
-  const wasRunning = state.learn.isRunning;
   clearLearnTimer();
   clearTestAutoNext();
   rebuildDecks();
 
   if (state.mode === 'learn') {
-    if (wasRunning) {
+    if (state.learn.isRunning && state.selectedStrings.size > 0) {
       updateControlStates();
       flashNextLearnNote(true);
     } else {
-      state.learn.activeNote = null;
-      state.learn.phase = 'idle';
-      resetLearnProgressBar();
-      updateControlStates();
-      updateLearnReadout();
-      renderFretboardState();
+      stopLearnRunning();
     }
   } else {
     nextQuizQuestion();
@@ -1427,8 +1445,13 @@ function bindEvents() {
 
   // Global keyboard shortcuts
   window.addEventListener('keydown', (e) => {
-    const tag = document.activeElement?.tagName;
+    const activeElement = document.activeElement;
+    const tag = activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (
+      (e.code === 'Space' || e.code === 'Enter') &&
+      activeElement?.matches('.string-pill, .string-badge-btn')
+    ) return;
 
     if (state.mode === 'learn') {
       if (e.code === 'Space') {
