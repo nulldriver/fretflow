@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="FretFlow — Interactive 6-string guitar fretboard note trainer up to the 12th fret with momentary random flash drills, Web Audio guitar synthesis, and bidirectional note/fret quizzes." />
+  <title>FretFlow — Guitar Fretboard Note Trainer (Up to 12th Fret)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23121722'/%3E%3Crect x='3' y='6' width='22' height='16' rx='3' stroke='%23fbbf24' stroke-width='1.8' fill='none'/%3E%3Cline x1='9' y1='6' x2='9' y2='22' stroke='%23fbbf24' stroke-width='2'/%3E%3Ccircle cx='17' cy='17' r='2.8' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation & Mode Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="5" width="24" height="18" rx="4" stroke="currentColor" stroke-width="1.8"/>
+            <line x1="8" y1="5" x2="8" y2="23" stroke="currentColor" stroke-width="2.2"/>
+            <line x1="14" y1="5" x2="14" y2="23" stroke="currentColor" stroke-width="1.2" opacity="0.65"/>
+            <line x1="20" y1="5" x2="20" y2="23" stroke="currentColor" stroke-width="1.2" opacity="0.65"/>
+            <line x1="2" y1="10" x2="26" y2="10" stroke="currentColor" stroke-width="1.1" opacity="0.5"/>
+            <line x1="2" y1="14" x2="26" y2="14" stroke="currentColor" stroke-width="1.3" opacity="0.7"/>
+            <line x1="2" y1="18" x2="26" y2="18" stroke="currentColor" stroke-width="1.6" opacity="0.9"/>
+            <circle cx="17" cy="18" r="2.7" fill="#f59e0b"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">FretFlow</h1>
+          <p class="brand-subtitle">Guitar Fretboard Note Trainer · Open to 12th Fret</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Practice Mode">
+        <button id="tab-learn" class="mode-tab active" role="tab" aria-selected="true" data-mode="learn">
+          <span class="mode-dot learn-dot"></span>
+          Learn Mode
+        </button>
+        <button id="tab-test" class="mode-tab" role="tab" aria-selected="false" data-mode="test">
+          <span class="mode-dot test-dot"></span>
+          Test Mode
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btn-peek" class="utility-btn" type="button" title="Toggle reference view of all notes on the selected string">
+          <svg viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
+            <path d="M2.2 10C3.8 6.3 6.7 4.5 10 4.5C13.3 4.5 16.2 6.3 17.8 10C16.2 13.7 13.3 15.5 10 15.5C6.7 15.5 3.8 13.7 2.2 10Z" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="10" cy="10" r="2.6" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span id="peek-label">Peek Notes</span>
+        </button>
+
+        <button id="btn-sound" class="utility-btn active" type="button" aria-pressed="true" title="Toggle guitar note audio">
+          <svg id="icon-sound-on" viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
+            <path d="M9.5 4.5L5.8 7.5H3.2V12.5H5.8L9.5 15.5V4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M12.8 7.3C13.7 8.1 14.2 9 14.2 10C14.2 11 13.7 11.9 12.8 12.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M15.1 5.2C16.6 6.5 17.4 8.2 17.4 10C17.4 11.8 16.6 13.5 15.1 14.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span id="sound-label">Sound On</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- String Selector & Filter Controls -->
+    <section class="control-strip" aria-label="String Selection and Note Filters">
+      <div class="control-group string-selector-group">
+        <span class="control-label">Focus String</span>
+        <div id="string-selector" class="pill-row" role="group" aria-label="Select Guitar String">
+          <!-- Populated dynamically: 6th Low E -> 1st High e + All 6 -->
+        </div>
+      </div>
+
+      <div class="control-divider" aria-hidden="true"></div>
+
+      <div class="control-group">
+        <span class="control-label">Note Set</span>
+        <div class="segmented-mini" id="note-filter-group" role="group" aria-label="Note Set Filter">
+          <button type="button" class="seg-btn active" data-filter="all">All 12</button>
+          <button type="button" class="seg-btn" data-filter="naturals">Naturals (A–G)</button>
+          <button type="button" class="seg-btn" data-filter="accidentals">♯ / ♭ Only</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Accidentals</span>
+        <div class="segmented-mini" id="accidental-style-group" role="group" aria-label="Accidental Display Style">
+          <button type="button" class="seg-btn active" data-accidental="sharp">♯</button>
+          <button type="button" class="seg-btn" data-accidental="flat">♭</button>
+          <button type="button" class="seg-btn" data-accidental="both">♯/♭</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Range</span>
+        <button type="button" id="btn-include-open" class="toggle-chip active" aria-pressed="true" title="Include Fret 0 (Open String) alongside Frets 1–12">
+          Include Open (0)
+        </button>
+      </div>
+    </section>
+
+    <!-- Full 6-String Fretboard Stage -->
+    <section class="fretboard-stage" aria-label="6-String Guitar Fretboard up to 12th Fret">
+      <div class="fretboard-header-row">
+        <div class="stage-status">
+          <span id="active-string-badge" class="focus-pill">Focusing: 6th · Low E</span>
+          <span id="fretboard-hint" class="stage-hint">Notes flash randomly along your focused string</span>
+        </div>
+        <div class="orientation-legend">
+          <span class="legend-item"><span class="legend-swatch focused"></span> Focused String</span>
+          <span class="legend-item">Top: 1st (High e) · Bottom: 6th (Low E)</span>
+        </div>
+      </div>
+
+      <div class="fretboard-scroll-wrap">
+        <div class="fretboard-frame" id="fretboard-frame">
+          <!-- Top Fret Numbers -->
+          <div class="fret-numbers-row top" id="fret-numbers-top" aria-hidden="true"></div>
+
+          <!-- Wood Neck Surface -->
+          <div class="fretboard-wood" id="fretboard-wood">
+            <!-- Fret Columns (0 Open + Nut + Frets 1..12 + Inlay Dots) -->
+            <div class="fret-columns-layer" id="fret-columns-layer" aria-hidden="true"></div>
+
+            <!-- 6 Horizontal Strings & Interactive Fret Cells -->
+            <div class="strings-layer" id="strings-layer"></div>
+          </div>
+
+          <!-- Bottom Fret Numbers -->
+          <div class="fret-numbers-row bottom" id="fret-numbers-bottom" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEARN MODE DECK -->
+    <section id="learn-panel" class="mode-deck" aria-label="Learn Mode Controls">
+      <div class="learn-grid">
+        <!-- Momentary Flash Display Card -->
+        <div class="flash-readout-card">
+          <div class="flash-card-top">
+            <span class="deck-eyebrow">Momentary Note Flash</span>
+            <span id="learn-cycle-badge" class="cycle-badge">Round 1 · 0 / 13</span>
+          </div>
+
+          <div class="flash-main-display">
+            <div id="learn-big-note" class="big-note-badge idle">—</div>
+            <div class="flash-meta">
+              <div id="learn-position-title" class="flash-pos-title">Press Start Flash to begin</div>
+              <div id="learn-position-sub" class="flash-pos-sub">Each note on your selected string will appear momentarily in random order.</div>
+            </div>
+          </div>
+
+          <div class="flash-timer-track" aria-hidden="true">
+            <div id="learn-timer-bar" class="flash-timer-fill"></div>
+          </div>
+        </div>
+
+        <!-- Playback & Timing Controls -->
+        <div class="learn-controls-card">
+          <div class="primary-transport-row">
+            <button id="btn-learn-toggle" class="primary-btn" type="button">
+              <span id="learn-toggle-icon">▶</span>
+              <span id="learn-toggle-text">Start Flash</span>
+              <kbd class="key-hint">Space</kbd>
+            </button>
+
+            <button id="btn-learn-step" class="secondary-btn" type="button" title="Flash next random note immediately">
+              Next Note →
+            </button>
+          </div>
+
+          <div class="settings-row">
+            <div class="setting-block speed-slider-block">
+              <div class="slider-header">
+                <label for="speed-slider" class="control-label">Flash Speed (Visible Time)</label>
+                <output id="speed-readout" for="speed-slider" class="speed-readout-pill">1.7s · Medium</output>
+              </div>
+              <div class="detent-slider-wrap">
+                <div class="slider-track-wrap">
+                  <div id="speed-detent-ticks" class="slider-detent-ticks" aria-hidden="true"></div>
+                  <input
+                    id="speed-slider"
+                    class="speed-range-input"
+                    type="range"
+                    min="0"
+                    max="1000"
+                    step="10"
+                    value="529"
+                    aria-label="Flash Speed (Visible Time) from 5 seconds to 0.65 seconds"
+                  />
+                </div>
+                <div id="speed-detent-labels" class="slider-detent-labels" role="group" aria-label="Flash Speed Presets"></div>
+              </div>
+            </div>
+
+            <div class="setting-block speed-slider-block recall-slider-block" id="recall-slider-block">
+              <div class="slider-header">
+                <button
+                  type="button"
+                  id="btn-think-first"
+                  class="inline-switch-btn"
+                  role="switch"
+                  aria-checked="false"
+                  title="Toggle highlighting the fret with '?' before revealing the note name"
+                >
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                  <span class="control-label switch-label">Show '?' First</span>
+                </button>
+                <output id="think-readout" for="think-slider" class="speed-readout-pill recall-pill off">Off · 0.8s</output>
+              </div>
+              <div class="detent-slider-wrap recall-slider-wrap" id="recall-slider-wrap">
+                <div class="slider-track-wrap">
+                  <div id="think-detent-ticks" class="slider-detent-ticks" aria-hidden="true"></div>
+                  <input
+                    id="think-slider"
+                    class="speed-range-input recall-range-input"
+                    type="range"
+                    min="0"
+                    max="1000"
+                    step="10"
+                    value="726"
+                    aria-label="Show '?' First duration from 5 seconds to 0.4 seconds"
+                  />
+                </div>
+                <div id="think-detent-labels" class="slider-detent-labels" role="group" aria-label="Show '?' First Delay Presets"></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="learn-tip">
+            Tip: While paused, click any fret on the 6-string fretboard to hear and inspect its note. Ready to check your memory? Switch to <strong>Test Mode</strong> above.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEST MODE DECK -->
+    <section id="test-panel" class="mode-deck hidden" aria-label="Test Mode Quiz">
+      <div class="test-header-bar">
+        <div class="control-group">
+          <span class="control-label">Prompt Type</span>
+          <div class="segmented-mini" id="quiz-type-group" role="group" aria-label="Quiz Prompt Direction">
+            <button type="button" class="seg-btn active" data-qtype="mixed">Mixed (Both)</button>
+            <button type="button" class="seg-btn" data-qtype="fret-to-note">Given Fret → Name Note</button>
+            <button type="button" class="seg-btn" data-qtype="note-to-fret">Given Note → Find Fret</button>
+          </div>
+        </div>
+
+        <div class="stats-bar">
+          <div class="stat-pill">
+            <span class="stat-label">Score</span>
+            <span id="stat-score" class="stat-val">0 / 0</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Accuracy</span>
+            <span id="stat-accuracy" class="stat-val">—</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Streak</span>
+            <span id="stat-streak" class="stat-val">0</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Best</span>
+            <span id="stat-best" class="stat-val">0</span>
+          </div>
+          <button id="btn-reset-stats" class="ghost-btn" type="button" title="Reset quiz statistics">Reset</button>
+        </div>
+      </div>
+
+      <div class="quiz-arena">
+        <!-- Question Prompt Card -->
+        <div class="quiz-prompt-card" id="quiz-prompt-card">
+          <div class="prompt-badge-wrap">
+            <div id="quiz-target-badge" class="big-note-badge prompt">?</div>
+          </div>
+          <div class="prompt-copy">
+            <span id="quiz-direction-tag" class="deck-eyebrow">Identify the Note</span>
+            <h2 id="quiz-question-text" class="quiz-question-heading">What note is on the 6th String (Low E) at Fret 5?</h2>
+            <p id="quiz-sub-hint" class="quiz-sub-hint">Select the matching note below or type it and press Enter.</p>
+          </div>
+          <div class="prompt-actions">
+            <button id="btn-replay-tone" class="secondary-btn compact" type="button" title="Hear the target note pitch">
+              ♪ Hear Pitch
+            </button>
+            <button id="btn-skip-question" class="ghost-btn" type="button">
+              Skip →
+            </button>
+          </div>
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="quiz-feedback" class="quiz-feedback hidden" role="status" aria-live="polite">
+          <span id="quiz-feedback-text"></span>
+          <button id="btn-next-question" class="secondary-btn compact" type="button">Next →</button>
+        </div>
+
+        <!-- Answer Pad 1: Note Buttons (for Fret -> Note) -->
+        <div id="answer-pad-notes" class="answer-pad">
+          <div class="note-pad-grid">
+            <div class="note-row accidentals-row" id="note-buttons-accidentals"></div>
+            <div class="note-row naturals-row" id="note-buttons-naturals"></div>
+          </div>
+          <form id="note-type-form" class="quick-type-form" autocomplete="off">
+            <label for="note-type-input" class="quick-type-label">Or type note:</label>
+            <input id="note-type-input" class="quick-type-input" type="text" maxlength="3" placeholder="e.g. F# or Gb" />
+            <button type="submit" class="secondary-btn compact">Submit</button>
+          </form>
+        </div>
+
+        <!-- Answer Pad 2: Fret Buttons (for Note -> Fret) -->
+        <div id="answer-pad-frets" class="answer-pad hidden">
+          <div class="fret-pad-row" id="fret-buttons-row"></div>
+          <form id="fret-type-form" class="quick-type-form" autocomplete="off">
+            <label for="fret-type-input" class="quick-type-label">Tip: Click directly on the fretboard above, click a fret button, or type fret (0–12):</label>
+            <input id="fret-type-input" class="quick-type-input" type="number" min="0" max="12" placeholder="0–12" />
+            <button type="submit" class="secondary-btn compact">Submit</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

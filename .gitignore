@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Logs & local environment
+*.log
+.env
+.env.*
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
