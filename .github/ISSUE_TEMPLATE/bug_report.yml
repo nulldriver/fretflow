@@ -1,0 +1,35 @@
+name: Bug report
+description: Report something that isn't working in FretFlow.
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the mode (Learn or Test) and any relevant settings, such as selected strings, note filters, or flash speed.
+      placeholder: |
+        1. Open FretFlow and select ...
+        2. Click or press ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include any error messages or attach a screenshot or recording if useful.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      description: Include your browser version and operating system if known.
+      placeholder: Safari 18 on an iPhone running iOS 18

@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a new feature or an improvement to FretFlow.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe your practice goal and what makes it difficult with the current app.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: Describe the feature or change you'd like and how you'd use it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or examples
+      description: Share any workarounds, examples from other apps, or sketches that help explain the idea.
