@@ -97,7 +97,7 @@
 
       <div class="control-group">
         <span class="control-label">Range</span>
-        <button type="button" id="btn-include-open" class="toggle-chip active" aria-pressed="true" title="Include Fret 0 (Open String) alongside Frets 1–12">
+        <button type="button" id="btn-include-open" class="toggle-chip" aria-pressed="false" title="Include Fret 0 (Open String) alongside Frets 1–12">
           Include Open (0)
         </button>
       </div>
@@ -143,7 +143,7 @@
         <div class="flash-readout-card">
           <div class="flash-card-top">
             <span class="deck-eyebrow">Momentary Note Flash</span>
-            <span id="learn-cycle-badge" class="cycle-badge">Round 1 · 0 / 13</span>
+            <span id="learn-cycle-badge" class="cycle-badge">Round 1 · 0 / 12</span>
           </div>
 
           <div class="flash-main-display">
@@ -177,7 +177,7 @@
             <div class="setting-block speed-slider-block">
               <div class="slider-header">
                 <label for="speed-slider" class="control-label">Flash Speed (Visible Time)</label>
-                <output id="speed-readout" for="speed-slider" class="speed-readout-pill">1.7s · Medium</output>
+                <output id="speed-readout" for="speed-slider" class="speed-readout-pill">1.0s · Fast</output>
               </div>
               <div class="detent-slider-wrap">
                 <div class="slider-track-wrap">
@@ -189,7 +189,7 @@
                     min="0"
                     max="1000"
                     step="10"
-                    value="529"
+                    value="790"
                     aria-label="Flash Speed (Visible Time) from 5 seconds to 0.65 seconds"
                   />
                 </div>
@@ -210,7 +210,7 @@
                   <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
                   <span class="control-label switch-label">Show '?' First</span>
                 </button>
-                <output id="think-readout" for="think-slider" class="speed-readout-pill recall-pill">0.8s · Fast</output>
+                <output id="think-readout" for="think-slider" class="speed-readout-pill recall-pill">2.5s · Slow</output>
               </div>
               <div class="detent-slider-wrap recall-slider-wrap" id="recall-slider-wrap">
                 <div class="slider-track-wrap">
@@ -222,7 +222,7 @@
                     min="0"
                     max="1000"
                     step="10"
-                    value="726"
+                    value="270"
                     aria-label="Show '?' First duration from 5 seconds to 0.4 seconds"
                   />
                 </div>

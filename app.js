@@ -78,7 +78,7 @@ const state = {
   selectedStrings: new Set([6]),
   noteFilter: 'all', // 'all' | 'naturals' | 'accidentals'
   accidentalStyle: 'sharp', // 'sharp' | 'flat' | 'both'
-  includeOpen: true,
+  includeOpen: false,
   peekNotes: false,
   soundEnabled: true,
   hasSeenWelcome: false,
@@ -86,9 +86,9 @@ const state = {
   // Learn mode state
   learn: {
     isRunning: false,
-    flashDurationMs: 1700,
+    flashDurationMs: 1000,
     gapDurationMs: 360,
-    mysteryDurationMs: 800,
+    mysteryDurationMs: 2500,
     thinkFirst: true,
     deck: new ShuffledDeck([]),
     activeNote: null,
@@ -392,7 +392,7 @@ function buildFretboard() {
     badgeBtn.type = 'button';
     badgeBtn.className = 'string-badge-btn';
     badgeBtn.title = `Toggle string ${str.number} for practice`;
-    badgeBtn.textContent = `${str.number} ${str.shortName}`;
+    badgeBtn.textContent = String(str.number);
     badgeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleString(str.number);
@@ -729,8 +729,8 @@ function updateControlStates() {
 }
 
 /**
- * Renders string focus highlights, open-string badge masking (if testing Open fret 0),
- * clickable fret cells, and note pucks across all 78 positions on the 6-string neck.
+ * Renders string focus highlights, clickable fret cells, and note pucks
+ * across all 78 positions on the 6-string neck.
  */
 function renderFretboardState() {
   const isLearn = state.mode === 'learn';
@@ -746,18 +746,6 @@ function renderFretboardState() {
     row.classList.toggle('focused', isFocused);
     row.classList.toggle('dimmed', !isFocused);
     badge.setAttribute('aria-pressed', String(state.selectedStrings.has(str.number)));
-
-    // Mask the open-string note letter on the nut badge ONLY when Test Mode is actively asking
-    // "What note is Open (Fret 0)?" on that specific string so we don't give away the answer
-    const maskOpenLetter =
-      !isLearn &&
-      q &&
-      !q.answered &&
-      q.direction === 'fret-to-note' &&
-      q.note.fret === 0 &&
-      q.note.stringNumber === str.number;
-
-    badge.textContent = maskOpenLetter ? `${str.number} ?` : `${str.number} ${str.shortName}`;
   }
 
   // Clear all pucks & clickable reticles first
