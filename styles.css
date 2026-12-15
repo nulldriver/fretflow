@@ -176,6 +176,11 @@ input {
   box-shadow: 0 0 8px var(--accent-cyan);
 }
 
+.tuner-dot {
+  background: var(--accent-emerald);
+  box-shadow: 0 0 8px var(--accent-emerald);
+}
+
 .topbar-actions {
   display: flex;
   align-items: center;
@@ -1560,6 +1565,488 @@ input {
   border-color: var(--accent-cyan);
 }
 
+/* ================= TUNER MODE DECK ================= */
+.tuner-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tuner-string-group {
+  flex: 1 1 auto;
+}
+
+.tuner-string-pill.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(16, 185, 129, 0.09));
+  border-color: var(--accent-emerald);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.22);
+}
+
+.tuner-string-pill.active .str-num {
+  background: var(--accent-emerald);
+  color: #052e16;
+  font-weight: 750;
+}
+
+.tuner-str-freq {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.tuner-string-pill.active .tuner-str-freq {
+  color: #a7f3d0;
+}
+
+.tuner-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tuner-mic-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #0d121b;
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.mic-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+@keyframes micPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+  50%      { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+}
+
+.tuner-mic-pill.listening {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #a7f3d0;
+}
+
+.tuner-mic-pill.listening .mic-status-dot {
+  background: var(--accent-emerald);
+  animation: micPulse 1.6s infinite;
+}
+
+.tuner-mic-pill.requesting {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--accent-amber-bright);
+}
+
+.tuner-mic-pill.requesting .mic-status-dot {
+  background: var(--accent-amber);
+}
+
+.tuner-mic-pill.error {
+  border-color: rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.12);
+  color: #fecdd3;
+}
+
+.tuner-mic-pill.error .mic-status-dot {
+  background: var(--accent-coral);
+}
+
+.tuner-alert {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.42);
+  color: #ffe4e6;
+}
+
+.tuner-alert-title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fecdd3;
+}
+
+.tuner-alert-message {
+  margin: 4px 0 0;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: #ffe4e6;
+}
+
+.tuner-grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(320px, 1.25fr) minmax(290px, 0.95fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.tuner-meter-card {
+  background: #0d121b;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tuner-meter-card.in-tune {
+  border-color: rgba(16, 185, 129, 0.55);
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.14);
+}
+
+.tuner-eyebrow {
+  color: #34d399;
+}
+
+.tuner-readout-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tuner-note-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.tuner-note-caption {
+  font-size: 0.67rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.big-note-badge.in-tune {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(16, 185, 129, 0.1));
+  border-color: var(--accent-emerald);
+  color: #6ee7b7;
+  box-shadow: 0 6px 22px var(--accent-emerald-glow);
+}
+
+.big-note-badge.flat-sharp {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(245, 158, 11, 0.08));
+  border-color: var(--accent-amber);
+  color: var(--accent-amber-bright);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.18);
+}
+
+.tuner-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tuner-direction-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tuner-direction-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 750;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+}
+
+.tuner-direction-pill.listening {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.13);
+  color: #e0f2fe;
+}
+
+.tuner-direction-pill.in-tune {
+  border-color: var(--accent-emerald);
+  background: rgba(16, 185, 129, 0.2);
+  color: #a7f3d0;
+}
+
+.tuner-direction-pill.flat,
+.tuner-direction-pill.sharp {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+}
+
+.tuner-cents-readout {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 750;
+  color: var(--text-primary);
+}
+
+.tuner-closest-line {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.tuner-closest-line strong {
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.tuner-closest-line.mismatch strong {
+  color: var(--accent-cyan);
+}
+
+/* Visual Cents Tuning Gauge (-50¢ .. 0¢ .. +50¢) */
+.tuner-gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tuner-gauge-scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.in-tune-scale-label {
+  color: #6ee7b7;
+  font-weight: 700;
+}
+
+.tuner-gauge-track {
+  position: relative;
+  height: 38px;
+  border-radius: 11px;
+  background: #080b11;
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.tuner-gauge-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tuner-gauge-tick {
+  position: absolute;
+  top: 50%;
+  left: var(--tick-pct);
+  width: 1.5px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 1px;
+}
+
+.tuner-gauge-tick.major {
+  height: 20px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* ±5¢ In-Tune Sweet Zone (45% to 55% of the -50..+50 range) */
+.tuner-sweet-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 45%;
+  width: 10%;
+  background: rgba(16, 185, 129, 0.14);
+  border-left: 1px dashed rgba(16, 185, 129, 0.45);
+  border-right: 1px dashed rgba(16, 185, 129, 0.45);
+  pointer-events: none;
+}
+
+.tuner-center-mark {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(110, 231, 183, 0.75);
+  border-radius: 2px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tuner-gauge-fill {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 50%;
+  width: 0%;
+  border-radius: 4px;
+  opacity: 0;
+  transition:
+    left 0.08s linear,
+    width 0.08s linear,
+    opacity 0.16s ease,
+    background-color 0.16s ease;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tuner-gauge-track.active .tuner-gauge-fill {
+  opacity: 0.48;
+}
+
+.tuner-gauge-track.flat .tuner-gauge-fill,
+.tuner-gauge-track.sharp .tuner-gauge-fill {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.55), rgba(251, 191, 36, 0.75));
+}
+
+.tuner-gauge-track.in-tune .tuner-gauge-fill {
+  background: rgba(16, 185, 129, 0.65);
+}
+
+.tuner-gauge-needle {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: var(--needle-pct, 50%);
+  width: 12px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 2px solid var(--accent-amber);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.6), 0 2px 6px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transition:
+    left 0.08s linear,
+    opacity 0.16s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.tuner-gauge-track.active .tuner-gauge-needle {
+  opacity: 1;
+}
+
+.tuner-gauge-track.in-tune .tuner-gauge-needle {
+  background: #ecfdf5;
+  border-color: var(--accent-emerald);
+  box-shadow: 0 0 16px var(--accent-emerald-glow), 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.tuner-gauge-track.far-off .tuner-gauge-needle {
+  border-color: var(--accent-coral);
+  box-shadow: 0 0 14px var(--accent-coral-glow), 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.tuner-controls-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 4px 2px;
+}
+
+.tuner-signal-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #0c1018;
+  border: 1px solid var(--border-subtle);
+}
+
+.tuner-signal-readout {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.tuner-signal-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.tuner-signal-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+  transition: width 0.09s linear;
+}
+
+.tuner-privacy-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border-subtle);
+}
+
+.tuner-privacy-text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.tuner-privacy-text strong {
+  color: var(--text-primary);
+}
+
+.focus-pill.tuner-focus {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.42);
+  color: #6ee7b7;
+}
+
+.string-row.tuner-in-tune .string-wire {
+  background: linear-gradient(180deg, #a7f3d0 0%, #10b981 65%, #047857 100%);
+  box-shadow: 0 0 12px var(--accent-emerald-glow), 0 2px 3px rgba(0, 0, 0, 0.7);
+}
+
+.string-row.tuner-in-tune .string-badge-btn {
+  background: var(--accent-emerald);
+  border-color: #6ee7b7;
+  color: #052e16;
+}
+
 /* ================= FEEDBACK ================= */
 .feedback-tab {
   position: fixed;
@@ -1659,7 +2146,8 @@ input {
   .topbar {
     flex-wrap: wrap;
   }
-  .learn-grid {
+  .learn-grid,
+  .tuner-grid {
     grid-template-columns: 1fr;
   }
   .control-divider {
@@ -1701,14 +2189,15 @@ input {
   .mode-tabs {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .mode-tab {
     justify-content: center;
-    padding: 9px 10px;
+    padding: 8px 6px;
     min-height: 40px;
-    font-size: 0.86rem;
+    font-size: 0.8rem;
+    gap: 5px;
   }
 
   .topbar-actions {
@@ -1948,6 +2437,53 @@ input {
     flex: 1 1 120px;
     min-height: 40px;
     font-size: 1rem;
+  }
+
+  /* Tuner Mode */
+  .tuner-header-bar {
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+
+  .tuner-string-group {
+    width: 100%;
+  }
+
+  #tuner-string-selector {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tuner-string-pill {
+    white-space: nowrap;
+    padding: 6px 6px;
+    font-size: 0.78rem;
+  }
+
+  .tuner-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .tuner-meter-card {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .tuner-meter-card .flash-card-top {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tuner-readout-main {
+    gap: 12px;
+  }
+
+  .tuner-gauge-scale {
+    font-size: 0.65rem;
+  }
+
+  #btn-tuner-mic {
+    width: 100%;
   }
 
   /* Move floating feedback tab inline at the bottom so it never overlaps content */

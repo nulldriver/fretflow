@@ -40,6 +40,10 @@
           <span class="mode-dot test-dot"></span>
           Test Mode
         </button>
+        <button id="tab-tuner" class="mode-tab" role="tab" aria-selected="false" data-mode="tuner">
+          <span class="mode-dot tuner-dot"></span>
+          Tuner Mode
+        </button>
       </nav>
 
       <div class="topbar-actions">
@@ -67,7 +71,7 @@
     </header>
 
     <!-- String Selector & Filter Controls -->
-    <section class="control-strip" aria-label="String Selection and Note Filters">
+    <section id="control-strip" class="control-strip" aria-label="String Selection and Note Filters">
       <div class="control-group string-selector-group">
         <span class="control-label">Focus Strings</span>
         <div id="string-selector" class="pill-row" role="group" aria-label="Select Guitar Strings">
@@ -323,6 +327,126 @@
         </div>
       </div>
     </section>
+
+    <!-- TUNER MODE DECK -->
+    <section id="tuner-panel" class="mode-deck hidden" aria-label="Guitar Tuner Mode">
+      <div class="tuner-header-bar">
+        <div class="control-group tuner-string-group">
+          <span class="control-label">String to Tune · Standard (E–A–D–G–B–E)</span>
+          <div id="tuner-string-selector" class="pill-row" role="group" aria-label="Select Target String for Tuning">
+            <!-- Populated dynamically: 6th E2 -> 1st E4 -->
+          </div>
+        </div>
+
+        <div class="tuner-header-actions">
+          <button id="btn-tuner-reference" class="secondary-btn compact" type="button" title="Hear the selected open string reference pitch">
+            ♪ Play Reference
+          </button>
+          <span id="tuner-mic-status" class="tuner-mic-pill" aria-live="polite">
+            <span class="mic-status-dot" aria-hidden="true"></span>
+            <span id="tuner-mic-status-text">Mic Off</span>
+          </span>
+        </div>
+      </div>
+
+      <div id="tuner-alert" class="tuner-alert hidden" role="alert">
+        <div class="tuner-alert-body">
+          <strong id="tuner-alert-title" class="tuner-alert-title">Microphone access needed</strong>
+          <p id="tuner-alert-message" class="tuner-alert-message"></p>
+        </div>
+      </div>
+
+      <div class="tuner-grid">
+        <!-- Pitch Readout & Visual Cents Meter Card -->
+        <div class="tuner-meter-card" id="tuner-meter-card">
+          <div class="flash-card-top">
+            <span class="deck-eyebrow tuner-eyebrow">Live Pitch Readout</span>
+            <span id="tuner-target-summary" class="cycle-badge">Target: 6th · Low E (E2 · 82.4 Hz)</span>
+          </div>
+
+          <div class="tuner-readout-main">
+            <div class="tuner-note-box">
+              <div id="tuner-detected-badge" class="big-note-badge idle" aria-live="polite">—</div>
+              <span class="tuner-note-caption">Detected Note</span>
+            </div>
+
+            <div class="tuner-meta">
+              <div class="tuner-direction-row">
+                <span id="tuner-direction-pill" class="tuner-direction-pill idle">Mic Off</span>
+                <span id="tuner-cents-readout" class="tuner-cents-readout">—</span>
+              </div>
+              <div id="tuner-pitch-detail" class="flash-pos-sub">
+                Start the microphone and pluck your selected open string cleanly.
+              </div>
+              <div id="tuner-closest-readout" class="tuner-closest-line">
+                Closest target string: <strong id="tuner-closest-value">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="tuner-gauge-wrap">
+            <div class="tuner-gauge-scale" aria-hidden="true">
+              <span>−50¢ Flat</span>
+              <span>−25¢</span>
+              <span class="in-tune-scale-label">0¢ In Tune</span>
+              <span>+25¢</span>
+              <span>+50¢ Sharp</span>
+            </div>
+            <div
+              id="tuner-gauge"
+              class="tuner-gauge-track idle"
+              role="meter"
+              aria-label="Tuning offset from selected string in cents"
+              aria-valuemin="-50"
+              aria-valuemax="50"
+              aria-valuenow="0"
+              aria-valuetext="No pitch detected"
+            >
+              <div class="tuner-gauge-ticks" id="tuner-gauge-ticks" aria-hidden="true"></div>
+              <div class="tuner-sweet-zone" aria-hidden="true"></div>
+              <div class="tuner-center-mark" aria-hidden="true"></div>
+              <div id="tuner-gauge-fill" class="tuner-gauge-fill" aria-hidden="true"></div>
+              <div id="tuner-gauge-needle" class="tuner-gauge-needle" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Microphone Transport & Privacy Explanation Card -->
+        <div class="tuner-controls-card">
+          <div class="primary-transport-row">
+            <button id="btn-tuner-mic" class="primary-btn tuner-mic-btn" type="button">
+              <svg viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
+                <rect x="7" y="2.5" width="6" height="9.5" rx="3" stroke="currentColor" stroke-width="1.7"/>
+                <path d="M4.5 9.5C4.5 12.54 6.96 15 10 15C13.04 15 15.5 12.54 15.5 9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                <line x1="10" y1="15" x2="10" y2="17.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                <line x1="7" y1="17.8" x2="13" y2="17.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              <span id="tuner-mic-btn-text">Start Microphone</span>
+              <kbd class="key-hint">Space</kbd>
+            </button>
+          </div>
+
+          <div class="tuner-signal-block">
+            <div class="slider-header">
+              <span class="control-label">Input Signal</span>
+              <span id="tuner-signal-label" class="tuner-signal-readout">Inactive</span>
+            </div>
+            <div class="tuner-signal-track" aria-hidden="true">
+              <div id="tuner-signal-fill" class="tuner-signal-fill"></div>
+            </div>
+          </div>
+
+          <div class="tuner-privacy-box">
+            <p class="tuner-privacy-text">
+              <strong>Why microphone access is needed:</strong> FretFlow listens through your device microphone only while the tuner is running to measure open-string pitch in real time. Audio is analyzed live in memory and is <strong>never recorded or stored</strong>. Microphone access stops automatically when you pause or leave Tuner Mode.
+            </p>
+            <p class="learn-tip">
+              Tip: Select strings <strong>6–1</strong> above, click a string on the fretboard, or press keys <strong>1–6</strong>. Within <strong>±5¢</strong> is in tune.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <button id="btn-feedback" class="feedback-tab" type="button" aria-haspopup="dialog" aria-controls="feedback-dialog">
@@ -336,6 +460,7 @@
       <li><strong>Choose your strings.</strong> Use Focus Strings to practice one string, several, or all six.</li>
       <li><strong>Learn Mode:</strong> Press Start Flash and try to name each highlighted note before it’s revealed. Use Peek Notes to see the note names on your selected strings.</li>
       <li><strong>Test Mode:</strong> Name the note at a highlighted fret, find the fret for a given note, or mix both question types.</li>
+      <li><strong>Tuner Mode:</strong> Pick an open string (E–A–D–G–B–E) and enable your microphone to check whether each string is flat, sharp, or in tune.</li>
     </ul>
     <form method="dialog">
       <button class="primary-btn" type="submit" autofocus>Got it</button>

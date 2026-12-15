@@ -14,6 +14,13 @@ import {
   ShuffledDeck,
 } from './theory.js';
 import { guitarAudio } from './audio.js';
+import {
+  STANDARD_TUNING_STRINGS,
+  METER_MAX_CENTS,
+  getStandardTuningString,
+  analyzeTuningPitch,
+  MicrophoneTunerEngine,
+} from './tuner.js';
 
 const STORAGE_KEY = 'fretflow_prefs_v1';
 const ALL_STRING_NUMBERS = STRINGS_LOW_TO_HIGH.map((str) => str.number);
@@ -74,7 +81,7 @@ const ORDINALS = {
 };
 
 const state = {
-  mode: 'learn', // 'learn' | 'test'
+  mode: 'learn', // 'learn' | 'test' | 'tuner'
   selectedStrings: new Set([6]),
   noteFilter: 'all', // 'all' | 'naturals' | 'accidentals' | 'markers'
   accidentalStyle: 'sharp', // 'sharp' | 'flat' | 'both'
@@ -112,6 +119,18 @@ const state = {
       bestStreak: 0,
     },
   },
+
+  // Tuner mode state
+  tuner: {
+    targetString: 6,
+    hasUserPickedString: false,
+    micStatus: 'idle', // 'idle' | 'requesting' | 'listening' | 'denied' | 'unavailable'
+    errorInfo: null,
+    hasSignal: false,
+    isHolding: false,
+    rms: 0,
+    analysis: null,
+  },
 };
 
 // DOM registry for fretboard elements: cellMap[`${stringNum}:${fret}`] -> { cell, puck }
@@ -125,6 +144,7 @@ const dom = {};
 function cacheDom() {
   dom.tabLearn = document.getElementById('tab-learn');
   dom.tabTest = document.getElementById('tab-test');
+  dom.tabTuner = document.getElementById('tab-tuner');
   dom.btnPeek = document.getElementById('btn-peek');
   dom.peekLabel = document.getElementById('peek-label');
   dom.btnSound = document.getElementById('btn-sound');
@@ -134,6 +154,7 @@ function cacheDom() {
   dom.btnFeedback = document.getElementById('btn-feedback');
   dom.feedbackDialog = document.getElementById('feedback-dialog');
 
+  dom.controlStrip = document.getElementById('control-strip');
   dom.stringSelector = document.getElementById('string-selector');
   dom.noteFilterGroup = document.getElementById('note-filter-group');
   dom.accidentalStyleGroup = document.getElementById('accidental-style-group');
@@ -199,6 +220,32 @@ function cacheDom() {
   dom.fretButtonsRow = document.getElementById('fret-buttons-row');
   dom.fretTypeForm = document.getElementById('fret-type-form');
   dom.fretTypeInput = document.getElementById('fret-type-input');
+
+  // Tuner panel
+  dom.tunerPanel = document.getElementById('tuner-panel');
+  dom.tunerStringSelector = document.getElementById('tuner-string-selector');
+  dom.btnTunerReference = document.getElementById('btn-tuner-reference');
+  dom.tunerMicStatus = document.getElementById('tuner-mic-status');
+  dom.tunerMicStatusText = document.getElementById('tuner-mic-status-text');
+  dom.tunerAlert = document.getElementById('tuner-alert');
+  dom.tunerAlertTitle = document.getElementById('tuner-alert-title');
+  dom.tunerAlertMessage = document.getElementById('tuner-alert-message');
+  dom.tunerMeterCard = document.getElementById('tuner-meter-card');
+  dom.tunerTargetSummary = document.getElementById('tuner-target-summary');
+  dom.tunerDetectedBadge = document.getElementById('tuner-detected-badge');
+  dom.tunerDirectionPill = document.getElementById('tuner-direction-pill');
+  dom.tunerCentsReadout = document.getElementById('tuner-cents-readout');
+  dom.tunerPitchDetail = document.getElementById('tuner-pitch-detail');
+  dom.tunerClosestReadout = document.getElementById('tuner-closest-readout');
+  dom.tunerClosestValue = document.getElementById('tuner-closest-value');
+  dom.tunerGauge = document.getElementById('tuner-gauge');
+  dom.tunerGaugeTicks = document.getElementById('tuner-gauge-ticks');
+  dom.tunerGaugeFill = document.getElementById('tuner-gauge-fill');
+  dom.tunerGaugeNeedle = document.getElementById('tuner-gauge-needle');
+  dom.btnTunerMic = document.getElementById('btn-tuner-mic');
+  dom.tunerMicBtnText = document.getElementById('tuner-mic-btn-text');
+  dom.tunerSignalLabel = document.getElementById('tuner-signal-label');
+  dom.tunerSignalFill = document.getElementById('tuner-signal-fill');
 }
 
 /* ================= PERSISTENCE ================= */
@@ -251,6 +298,10 @@ function loadSavedState() {
     if (typeof saved.bestStreak === 'number') {
       state.test.stats.bestStreak = saved.bestStreak;
     }
+    if (ALL_STRING_NUMBERS.includes(Number(saved.tunerTargetString))) {
+      state.tuner.targetString = Number(saved.tunerTargetString);
+      state.tuner.hasUserPickedString = true;
+    }
     // Preferences saved before the welcome dialog indicate a returning user.
     state.hasSeenWelcome = saved.hasSeenWelcome !== false;
   } catch {
@@ -273,6 +324,7 @@ function saveState() {
         mysteryDurationMs: state.learn.mysteryDurationMs,
         quizType: state.test.quizType,
         bestStreak: state.test.stats.bestStreak,
+        tunerTargetString: state.tuner.targetString,
         hasSeenWelcome: state.hasSeenWelcome,
       })
     );
@@ -395,7 +447,11 @@ function buildFretboard() {
     badgeBtn.textContent = String(str.number);
     badgeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      toggleString(str.number);
+      if (state.mode === 'tuner') {
+        selectTunerString(str.number);
+      } else {
+        toggleString(str.number);
+      }
     });
     stringBadgeMap.set(str.number, badgeBtn);
     openContainer.appendChild(badgeBtn);
@@ -466,6 +522,35 @@ function buildAnswerPads() {
     btn.textContent = fret === 0 ? 'Open (0)' : String(fret);
     btn.addEventListener('click', () => submitFretAnswer(fret));
     dom.fretButtonsRow.appendChild(btn);
+  }
+}
+
+function buildTunerUI() {
+  dom.tunerStringSelector.innerHTML = '';
+  for (const str of STANDARD_TUNING_STRINGS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'string-pill tuner-string-pill';
+    btn.dataset.string = String(str.stringNumber);
+    const nameLabel =
+      str.stringNumber === 6
+        ? 'Low E'
+        : str.stringNumber === 1
+          ? 'High e'
+          : str.shortName;
+    btn.innerHTML = `<span class="str-num">${str.stringNumber}</span><span>${nameLabel}</span><span class="tuner-str-freq">${str.noteWithOctave}</span>`;
+    btn.addEventListener('click', () => selectTunerString(str.stringNumber));
+    dom.tunerStringSelector.appendChild(btn);
+  }
+
+  dom.tunerGaugeTicks.innerHTML = '';
+  for (const centsTick of [-40, -30, -25, -20, -10, 10, 20, 25, 30, 40]) {
+    const tick = document.createElement('span');
+    const isMajor = Math.abs(centsTick) === 25;
+    tick.className = `tuner-gauge-tick${isMajor ? ' major' : ''}`;
+    const pct = 50 + (centsTick / METER_MAX_CENTS) * 47;
+    tick.style.setProperty('--tick-pct', `${pct.toFixed(2)}%`);
+    dom.tunerGaugeTicks.appendChild(tick);
   }
 }
 
@@ -637,15 +722,22 @@ function rebuildDecks() {
 function updateControlStates() {
   // Mode tabs
   const isLearn = state.mode === 'learn';
+  const isTest = state.mode === 'test';
+  const isTuner = state.mode === 'tuner';
+
   dom.tabLearn.classList.toggle('active', isLearn);
   dom.tabLearn.setAttribute('aria-selected', String(isLearn));
-  dom.tabTest.classList.toggle('active', !isLearn);
-  dom.tabTest.setAttribute('aria-selected', String(!isLearn));
+  dom.tabTest.classList.toggle('active', isTest);
+  dom.tabTest.setAttribute('aria-selected', String(isTest));
+  dom.tabTuner.classList.toggle('active', isTuner);
+  dom.tabTuner.setAttribute('aria-selected', String(isTuner));
 
+  dom.controlStrip.classList.toggle('hidden', isTuner);
   dom.learnPanel.classList.toggle('hidden', !isLearn);
-  dom.testPanel.classList.toggle('hidden', isLearn);
+  dom.testPanel.classList.toggle('hidden', !isTest);
+  dom.tunerPanel.classList.toggle('hidden', !isTuner);
 
-  // Peek toggle (disabled in Test Mode so answers stay hidden)
+  // Peek toggle (only active in Learn Mode)
   dom.btnPeek.disabled = !isLearn;
   dom.btnPeek.classList.toggle('active', isLearn && state.peekNotes);
   dom.peekLabel.textContent = isLearn && state.peekNotes ? 'Peeking Notes' : 'Peek Notes';
@@ -655,7 +747,7 @@ function updateControlStates() {
   dom.btnSound.setAttribute('aria-pressed', String(state.soundEnabled));
   dom.soundLabel.textContent = state.soundEnabled ? 'Sound On' : 'Muted';
 
-  // String selector pills
+  // String selector pills (practice)
   for (const btn of dom.stringSelector.querySelectorAll('.string-pill')) {
     const val = btn.dataset.string;
     const isSelectAll = val === 'all';
@@ -664,6 +756,13 @@ function updateControlStates() {
       : state.selectedStrings.has(Number(val));
     btn.classList.toggle('active', selected);
     if (!isSelectAll) btn.setAttribute('aria-pressed', String(selected));
+  }
+
+  // Tuner target string pills
+  for (const btn of dom.tunerStringSelector.querySelectorAll('.tuner-string-pill')) {
+    const selected = Number(btn.dataset.string) === state.tuner.targetString;
+    btn.classList.toggle('active', selected);
+    btn.setAttribute('aria-pressed', String(selected));
   }
 
   // Note filter buttons
@@ -707,6 +806,18 @@ function updateControlStates() {
   }
 
   // Stage header badge & hint
+  dom.activeStringBadge.classList.toggle('tuner-focus', isTuner);
+
+  if (isTuner) {
+    const target = getStandardTuningString(state.tuner.targetString);
+    dom.activeStringBadge.textContent = `Tuning: ${target.label} (${target.noteWithOctave} · ${target.freq.toFixed(1)} Hz)`;
+    dom.fretboardHint.textContent =
+      state.tuner.micStatus === 'listening'
+        ? `Pluck the open ${target.label} string cleanly and adjust until centered at 0¢`
+        : 'Select a string below or on the neck, then start the microphone to check your tuning';
+    return;
+  }
+
   const focusLabel = formatStringSelection();
   dom.activeStringBadge.textContent = state.selectedStrings.size
     ? `Focusing: ${focusLabel}`
@@ -734,18 +845,36 @@ function updateControlStates() {
  */
 function renderFretboardState() {
   const isLearn = state.mode === 'learn';
+  const isTest = state.mode === 'test';
+  const isTuner = state.mode === 'tuner';
   const q = state.test.currentQuestion;
   const canExplore = isLearn && !state.learn.isRunning && state.selectedStrings.size > 0;
+  const tunerLockedInTune = Boolean(
+    isTuner && state.tuner.micStatus === 'listening' && state.tuner.hasSignal && state.tuner.analysis?.isInTune
+  );
 
   for (const str of STRINGS) {
     const row = stringRowMap.get(str.number);
     const badge = stringBadgeMap.get(str.number);
-    const isFocused =
-      !isLearn && q ? q.note.stringNumber === str.number : state.selectedStrings.has(str.number);
+    let isFocused = false;
+    if (isTuner) {
+      isFocused = str.number === state.tuner.targetString;
+    } else if (isTest && q) {
+      isFocused = q.note.stringNumber === str.number;
+    } else {
+      isFocused = state.selectedStrings.has(str.number);
+    }
 
     row.classList.toggle('focused', isFocused);
     row.classList.toggle('dimmed', !isFocused);
-    badge.setAttribute('aria-pressed', String(state.selectedStrings.has(str.number)));
+    row.classList.toggle('tuner-in-tune', isTuner && isFocused && tunerLockedInTune);
+    badge.title = isTuner
+      ? `Select string ${str.number} to tune`
+      : `Toggle string ${str.number} for practice`;
+    badge.setAttribute(
+      'aria-pressed',
+      String(isTuner ? str.number === state.tuner.targetString : state.selectedStrings.has(str.number))
+    );
   }
 
   // Clear all pucks & clickable reticles first
@@ -760,12 +889,35 @@ function renderFretboardState() {
 
     // Determine clickability
     let clickable = false;
-    if (canExplore) {
+    if (isTuner) {
+      clickable = fret === 0;
+    } else if (canExplore) {
       clickable = true;
-    } else if (!isLearn && q && !q.answered && q.direction === 'note-to-fret') {
+    } else if (isTest && q && !q.answered && q.direction === 'note-to-fret') {
       clickable = sNum === q.note.stringNumber && fret >= minFret;
     }
     cell.classList.toggle('clickable', clickable);
+  }
+
+  // 0. Tuner Mode Open-String Reference & Target Pucks
+  if (isTuner) {
+    for (const target of STANDARD_TUNING_STRINGS) {
+      const entry = cellMap.get(`${target.stringNumber}:0`);
+      if (!entry) continue;
+      entry.puck.textContent = target.noteWithOctave;
+      if (target.stringNumber === state.tuner.targetString) {
+        if (tunerLockedInTune) {
+          entry.puck.className = 'note-puck correct visible';
+        } else if (state.tuner.micStatus === 'listening') {
+          entry.puck.className = 'note-puck quiz-target visible';
+        } else {
+          entry.puck.className = 'note-puck flash visible';
+        }
+      } else {
+        entry.puck.className = 'note-puck peek visible';
+      }
+    }
+    return;
   }
 
   // 1. Optional Peek Reference Layer (Learn Mode only)
@@ -799,7 +951,7 @@ function renderFretboardState() {
   }
 
   // 3. Test Mode Active Quiz Pucks
-  if (!isLearn && q) {
+  if (isTest && q) {
     if (q.direction === 'fret-to-note') {
       const targetEntry = cellMap.get(`${q.note.stringNumber}:${q.note.fret}`);
       if (targetEntry) {
@@ -1201,9 +1353,248 @@ function submitFretAnswer(guessedFret) {
   finalizeQuizAnswer(isCorrect, guessedFret, msg, pickedNote || q.note);
 }
 
+/* ================= TUNER MODE ENGINE ================= */
+
+const tunerEngine = new MicrophoneTunerEngine({
+  onStateChange(status, errorInfo) {
+    state.tuner.micStatus = status;
+    state.tuner.errorInfo = errorInfo;
+    if (status !== 'listening') {
+      state.tuner.hasSignal = false;
+      state.tuner.isHolding = false;
+      state.tuner.rms = 0;
+      state.tuner.analysis = null;
+    }
+    updateControlStates();
+    updateTunerUI();
+    renderFretboardState();
+  },
+
+  onPitchUpdate({ hasSignal, isHolding, frequency, rms }) {
+    const prevInTune = Boolean(state.tuner.hasSignal && state.tuner.analysis?.isInTune);
+    state.tuner.hasSignal = hasSignal;
+    state.tuner.isHolding = isHolding;
+    state.tuner.rms = rms;
+    state.tuner.analysis =
+      hasSignal && frequency !== null
+        ? analyzeTuningPitch(frequency, state.tuner.targetString)
+        : null;
+
+    const nextInTune = Boolean(state.tuner.hasSignal && state.tuner.analysis?.isInTune);
+    updateTunerUI();
+    if (prevInTune !== nextInTune && state.mode === 'tuner') {
+      renderFretboardState();
+    }
+  },
+});
+
+function selectTunerString(stringNumber) {
+  if (!ALL_STRING_NUMBERS.includes(Number(stringNumber))) return;
+  state.tuner.targetString = Number(stringNumber);
+  state.tuner.hasUserPickedString = true;
+
+  if (state.tuner.hasSignal && state.tuner.analysis?.frequency) {
+    state.tuner.analysis = analyzeTuningPitch(
+      state.tuner.analysis.frequency,
+      state.tuner.targetString
+    );
+  }
+
+  saveState();
+  updateControlStates();
+  updateTunerUI();
+  renderFretboardState();
+}
+
+function playTunerReferenceTone() {
+  const openNote = getNoteAt(state.tuner.targetString, 0);
+  playNoteFeedback(openNote);
+}
+
+async function toggleTunerMicrophone() {
+  if (tunerEngine.isBusy()) return;
+  if (tunerEngine.isListening()) {
+    tunerEngine.stop();
+  } else {
+    await tunerEngine.start();
+  }
+}
+
+function stopTunerMicrophone() {
+  tunerEngine.stop();
+}
+
+function updateTunerUI() {
+  const target = getStandardTuningString(state.tuner.targetString);
+  const { micStatus, errorInfo, hasSignal, isHolding, rms, analysis } = state.tuner;
+
+  dom.tunerTargetSummary.textContent = `Target: ${target.label} (${target.noteWithOctave} · ${target.freq.toFixed(1)} Hz)`;
+
+  // Microphone status pill & primary CTA button
+  if (micStatus === 'listening') {
+    dom.tunerMicStatus.className = 'tuner-mic-pill listening';
+    dom.tunerMicStatusText.textContent = 'Listening · Live';
+    dom.btnTunerMic.disabled = false;
+    dom.btnTunerMic.classList.add('running');
+    dom.tunerMicBtnText.textContent = 'Stop Microphone';
+  } else if (micStatus === 'requesting') {
+    dom.tunerMicStatus.className = 'tuner-mic-pill requesting';
+    dom.tunerMicStatusText.textContent = 'Requesting Access…';
+    dom.btnTunerMic.disabled = true;
+    dom.btnTunerMic.classList.remove('running');
+    dom.tunerMicBtnText.textContent = 'Waiting for Permission…';
+  } else if (micStatus === 'denied' || micStatus === 'unavailable') {
+    dom.tunerMicStatus.className = 'tuner-mic-pill error';
+    dom.tunerMicStatusText.textContent =
+      micStatus === 'denied' ? 'Access Blocked' : 'Mic Unavailable';
+    dom.btnTunerMic.disabled = false;
+    dom.btnTunerMic.classList.remove('running');
+    dom.tunerMicBtnText.textContent = 'Try Again';
+  } else {
+    dom.tunerMicStatus.className = 'tuner-mic-pill';
+    dom.tunerMicStatusText.textContent = 'Mic Off';
+    dom.btnTunerMic.disabled = false;
+    dom.btnTunerMic.classList.remove('running');
+    dom.tunerMicBtnText.textContent = 'Start Microphone';
+  }
+
+  // Error / permission guidance alert
+  if ((micStatus === 'denied' || micStatus === 'unavailable') && errorInfo) {
+    dom.tunerAlert.classList.remove('hidden');
+    dom.tunerAlertTitle.textContent = errorInfo.title;
+    dom.tunerAlertMessage.textContent = errorInfo.message;
+  } else {
+    dom.tunerAlert.classList.add('hidden');
+  }
+
+  // Input signal meter
+  if (micStatus === 'listening') {
+    const signalPct = Math.min(100, Math.round(Math.sqrt(Math.min(rms / 0.15, 1)) * 100));
+    dom.tunerSignalFill.style.width = `${signalPct}%`;
+    dom.tunerSignalLabel.textContent = hasSignal
+      ? isHolding
+        ? 'Holding last note'
+        : 'Pitch locked'
+      : 'Listening for pluck…';
+  } else {
+    dom.tunerSignalFill.style.width = '0%';
+    dom.tunerSignalLabel.textContent = 'Inactive';
+  }
+
+  // Reset readout & gauge when not actively detecting a pitch
+  if (micStatus !== 'listening' || !hasSignal || !analysis) {
+    dom.tunerMeterCard.classList.remove('in-tune');
+    dom.tunerDetectedBadge.textContent = '—';
+    dom.tunerDetectedBadge.className = 'big-note-badge idle';
+    dom.tunerCentsReadout.textContent = '—';
+    dom.tunerClosestReadout.classList.remove('mismatch');
+    dom.tunerClosestValue.textContent = '—';
+
+    dom.tunerGauge.className = 'tuner-gauge-track idle';
+    dom.tunerGauge.setAttribute('aria-valuenow', '0');
+    dom.tunerGauge.setAttribute(
+      'aria-valuetext',
+      micStatus === 'listening' ? 'Waiting for guitar note' : 'Microphone off'
+    );
+    dom.tunerGaugeFill.style.left = '50%';
+    dom.tunerGaugeFill.style.width = '0%';
+    dom.tunerGaugeNeedle.style.setProperty('--needle-pct', '50%');
+
+    if (micStatus === 'listening') {
+      dom.tunerDirectionPill.textContent = 'Listening…';
+      dom.tunerDirectionPill.className = 'tuner-direction-pill listening';
+      dom.tunerPitchDetail.textContent = `Pluck the open ${target.label} string (${target.noteWithOctave} · ${target.freq.toFixed(1)} Hz) cleanly near your microphone.`;
+    } else if (micStatus === 'requesting') {
+      dom.tunerDirectionPill.textContent = 'Allow Microphone';
+      dom.tunerDirectionPill.className = 'tuner-direction-pill';
+      dom.tunerPitchDetail.textContent =
+        'Confirm microphone permission in your browser prompt to start live pitch detection.';
+    } else if (micStatus === 'denied' || micStatus === 'unavailable') {
+      dom.tunerDirectionPill.textContent =
+        micStatus === 'denied' ? 'Permission Blocked' : 'Mic Unavailable';
+      dom.tunerDirectionPill.className = 'tuner-direction-pill';
+      dom.tunerPitchDetail.textContent =
+        'Use Play Reference above to tune by ear, or resolve microphone access and click Try Again.';
+    } else {
+      dom.tunerDirectionPill.textContent = 'Mic Off';
+      dom.tunerDirectionPill.className = 'tuner-direction-pill idle';
+      dom.tunerPitchDetail.textContent = `Click Start Microphone to tune ${target.label} (${target.noteWithOctave} · ${target.freq.toFixed(1)} Hz), or click Play Reference.`;
+    }
+    return;
+  }
+
+  // Active pitch reading
+  const badgeStyle = state.accidentalStyle === 'both' ? 'sharp' : state.accidentalStyle;
+  const noteName = formatPitchClass(analysis.detectedNote.pc, badgeStyle);
+  dom.tunerDetectedBadge.textContent = `${noteName}${analysis.detectedNote.octave}`;
+  dom.tunerDetectedBadge.className = `big-note-badge ${analysis.isInTune ? 'in-tune' : 'flat-sharp'}`;
+  dom.tunerMeterCard.classList.toggle('in-tune', analysis.isInTune);
+
+  const absCents = Math.abs(analysis.roundedCents);
+  const centsSign = analysis.roundedCents > 0 ? '+' : analysis.roundedCents < 0 ? '−' : '';
+  dom.tunerCentsReadout.textContent =
+    analysis.roundedCents === 0 ? '0¢' : `${centsSign}${absCents}¢`;
+
+  if (analysis.direction === 'in-tune') {
+    dom.tunerDirectionPill.textContent = '✓ In Tune';
+    dom.tunerDirectionPill.className = 'tuner-direction-pill in-tune';
+  } else if (analysis.direction === 'flat') {
+    dom.tunerDirectionPill.textContent = analysis.isFarOff
+      ? '♭ Far Flat · Tune Up ↑'
+      : '♭ Flat · Tune Up ↑';
+    dom.tunerDirectionPill.className = 'tuner-direction-pill flat';
+  } else {
+    dom.tunerDirectionPill.textContent = analysis.isFarOff
+      ? '♯ Far Sharp · Tune Down ↓'
+      : '♯ Sharp · Tune Down ↓';
+    dom.tunerDirectionPill.className = 'tuner-direction-pill sharp';
+  }
+
+  const enharmonicHint = !analysis.detectedNote.isNatural
+    ? ` (${analysis.detectedNote.both}${analysis.detectedNote.octave})`
+    : '';
+  dom.tunerPitchDetail.textContent = `Detected ${analysis.frequency.toFixed(1)} Hz${enharmonicHint} · Target ${analysis.targetString.noteWithOctave} (${analysis.targetString.freq.toFixed(1)} Hz)`;
+
+  const closestDesc = `${analysis.closestString.label} (${analysis.closestString.noteWithOctave})`;
+  dom.tunerClosestReadout.classList.toggle('mismatch', !analysis.matchesClosestString);
+  dom.tunerClosestValue.textContent = analysis.matchesClosestString
+    ? closestDesc
+    : `${closestDesc} — differs from selected ${analysis.targetString.label}`;
+
+  // Position visual cents meter needle & deviation fill bar (-50¢ .. 0¢ .. +50¢)
+  const pct = 50 + (analysis.clampedCents / METER_MAX_CENTS) * 47;
+  dom.tunerGaugeNeedle.style.setProperty('--needle-pct', `${pct.toFixed(2)}%`);
+
+  if (pct < 50) {
+    dom.tunerGaugeFill.style.left = `${pct.toFixed(2)}%`;
+    dom.tunerGaugeFill.style.width = `${(50 - pct).toFixed(2)}%`;
+  } else {
+    dom.tunerGaugeFill.style.left = '50%';
+    dom.tunerGaugeFill.style.width = `${(pct - 50).toFixed(2)}%`;
+  }
+
+  dom.tunerGauge.className = `tuner-gauge-track active ${analysis.direction}${analysis.isFarOff ? ' far-off' : ''}`;
+  dom.tunerGauge.setAttribute('aria-valuenow', String(Math.round(analysis.clampedCents)));
+  dom.tunerGauge.setAttribute(
+    'aria-valuetext',
+    `${
+      analysis.isInTune ? 'In tune' : `${absCents} cents ${analysis.direction}`
+    }, detected ${noteName}${analysis.detectedNote.octave}, closest string ${analysis.closestString.label}`
+  );
+}
+
 /* ================= INTERACTION HANDLERS ================= */
 
 function handleFretboardCellClick(stringNumber, fret) {
+  if (state.mode === 'tuner') {
+    if (fret !== 0) return;
+    selectTunerString(stringNumber);
+    if (!tunerEngine.isListening()) {
+      playTunerReferenceTone();
+    }
+    return;
+  }
+
   if (state.mode === 'test') {
     const q = state.test.currentQuestion;
     if (!q || q.answered || q.direction !== 'note-to-fret') return;
@@ -1239,12 +1630,26 @@ function handleFretboardCellClick(stringNumber, fret) {
 
 function setMode(newMode) {
   if (state.mode === newMode) return;
+  const prevMode = state.mode;
   state.mode = newMode;
+
+  if (prevMode === 'tuner') {
+    stopTunerMicrophone();
+  }
 
   if (newMode === 'test') {
     stopLearnRunning();
     clearTestAutoNext();
     nextQuizQuestion();
+  } else if (newMode === 'tuner') {
+    stopLearnRunning();
+    clearTestAutoNext();
+    if (!state.tuner.hasUserPickedString && state.selectedStrings.size === 1) {
+      state.tuner.targetString = [...state.selectedStrings][0];
+    }
+    updateControlStates();
+    updateTunerUI();
+    renderFretboardState();
   } else {
     clearTestAutoNext();
     updateControlStates();
@@ -1273,8 +1678,12 @@ function applyPoolChange() {
     } else {
       stopLearnRunning();
     }
-  } else {
+  } else if (state.mode === 'test') {
     nextQuizQuestion();
+  } else {
+    updateControlStates();
+    updateTunerUI();
+    renderFretboardState();
   }
 }
 
@@ -1282,6 +1691,7 @@ function bindEvents() {
   // Mode switching
   dom.tabLearn.addEventListener('click', () => setMode('learn'));
   dom.tabTest.addEventListener('click', () => setMode('test'));
+  dom.tabTuner.addEventListener('click', () => setMode('tuner'));
 
   // Peek notes
   dom.btnPeek.addEventListener('click', () => {
@@ -1319,6 +1729,7 @@ function bindEvents() {
     }
     updateControlStates();
     updateLearnReadout();
+    updateTunerUI();
     renderFretboardState();
   });
 
@@ -1439,6 +1850,17 @@ function bindEvents() {
     submitFretAnswer(fret);
   });
 
+  // Tuner mode controls
+  dom.btnTunerMic.addEventListener('click', () => {
+    toggleTunerMicrophone();
+  });
+  dom.btnTunerReference.addEventListener('click', () => {
+    playTunerReferenceTone();
+  });
+  window.addEventListener('pagehide', () => {
+    stopTunerMicrophone();
+  });
+
   dom.btnHelp.addEventListener('click', () => dom.welcomeDialog.showModal());
   dom.welcomeDialog.addEventListener('close', () => {
     if (!state.hasSeenWelcome) {
@@ -1478,6 +1900,15 @@ function bindEvents() {
         e.preventDefault();
         nextQuizQuestion();
       }
+    } else if (state.mode === 'tuner') {
+      if (e.code === 'Space') {
+        if (activeElement?.matches('button:not(#btn-tuner-mic)')) return;
+        e.preventDefault();
+        toggleTunerMicrophone();
+      } else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key >= '1' && e.key <= '6') {
+        e.preventDefault();
+        selectTunerString(Number(e.key));
+      }
     }
   });
 }
@@ -1490,12 +1921,14 @@ function init() {
   buildStringSelector();
   buildFretboard();
   buildAnswerPads();
+  buildTunerUI();
   buildSpeedSliderDetents();
   rebuildDecks();
   bindEvents();
   updateStatsUI();
   updateControlStates();
   updateLearnReadout();
+  updateTunerUI();
   renderFretboardState();
   if (!state.hasSeenWelcome) dom.welcomeDialog.showModal();
 }
