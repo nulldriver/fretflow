@@ -31,6 +31,7 @@ export const STRINGS_LOW_TO_HIGH = [...STRINGS].reverse();
 export const MAX_FRET = 12;
 export const INLAY_SINGLE_FRETS = [3, 5, 7, 9];
 export const INLAY_DOUBLE_FRETS = [12];
+export const MARKER_FRETS = new Set([...INLAY_SINGLE_FRETS, ...INLAY_DOUBLE_FRETS]);
 
 export function getStringByNumber(stringNumber) {
   return STRINGS.find((s) => s.number === Number(stringNumber));
@@ -94,7 +95,7 @@ export function getMatchingFretsOnString(stringNumber, targetPc, includeOpen = t
  * Builds the candidate pool of fretboard positions for the active string selection and filters.
  * selectedStrings: iterable of string numbers (1..6)
  * selectedString: legacy single-string number (1..6) or 'all', used when selectedStrings is omitted
- * noteFilter: 'all' | 'naturals' | 'accidentals'
+ * noteFilter: 'all' | 'naturals' | 'accidentals' | 'markers'
  * includeOpen: boolean (whether Fret 0 is included alongside Frets 1..12)
  */
 export function buildNotePool({ selectedStrings, selectedString = 6, noteFilter = 'all', includeOpen = true }) {
@@ -111,6 +112,7 @@ export function buildNotePool({ selectedStrings, selectedString = 6, noteFilter 
       const note = getNoteAt(str.number, fret);
       if (noteFilter === 'naturals' && !note.isNatural) continue;
       if (noteFilter === 'accidentals' && note.isNatural) continue;
+      if (noteFilter === 'markers' && !MARKER_FRETS.has(fret)) continue;
       pool.push(note);
     }
   }

@@ -76,7 +76,7 @@ const ORDINALS = {
 const state = {
   mode: 'learn', // 'learn' | 'test'
   selectedStrings: new Set([6]),
-  noteFilter: 'all', // 'all' | 'naturals' | 'accidentals'
+  noteFilter: 'all', // 'all' | 'naturals' | 'accidentals' | 'markers'
   accidentalStyle: 'sharp', // 'sharp' | 'flat' | 'both'
   includeOpen: false,
   peekNotes: false,
@@ -217,7 +217,7 @@ function loadSavedState() {
     } else if (ALL_STRING_NUMBERS.includes(Number(saved.selectedString))) {
       state.selectedStrings = new Set([Number(saved.selectedString)]);
     }
-    if (['all', 'naturals', 'accidentals'].includes(saved.noteFilter)) {
+    if (['all', 'naturals', 'accidentals', 'markers'].includes(saved.noteFilter)) {
       state.noteFilter = saved.noteFilter;
     }
     if (['sharp', 'flat', 'both'].includes(saved.accidentalStyle)) {
