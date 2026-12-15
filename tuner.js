@@ -6,7 +6,7 @@ import { PITCH_CLASSES, STRINGS_LOW_TO_HIGH, getNoteAt } from './theory.js';
 export const IN_TUNE_CENTS_TOLERANCE = 5;
 export const METER_MAX_CENTS = 50;
 export const MIN_TUNER_FREQ = 55;
-export const MAX_TUNER_FREQ = 1000;
+export const MAX_TUNER_FREQ = 500;
 
 const DEFAULT_RMS_THRESHOLD = 0.0075;
 const DEFAULT_YIN_THRESHOLD = 0.15;
