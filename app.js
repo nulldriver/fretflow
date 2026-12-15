@@ -1407,6 +1407,9 @@ function selectTunerString(stringNumber) {
 }
 
 function playTunerReferenceTone() {
+  if (tunerEngine.isListening() || tunerEngine.isBusy()) {
+    stopTunerMicrophone();
+  }
   const openNote = getNoteAt(state.tuner.targetString, 0);
   playNoteFeedback(openNote);
 }
