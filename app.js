@@ -324,7 +324,7 @@ function saveState() {
         mysteryDurationMs: state.learn.mysteryDurationMs,
         quizType: state.test.quizType,
         bestStreak: state.test.stats.bestStreak,
-        tunerTargetString: state.tuner.targetString,
+        tunerTargetString: state.tuner.hasUserPickedString ? state.tuner.targetString : undefined,
         hasSeenWelcome: state.hasSeenWelcome,
       })
     );
