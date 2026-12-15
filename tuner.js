@@ -422,6 +422,8 @@ export class MicrophoneTunerEngine {
 
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const ctx = new AudioCtx();
+      this._audioCtx = ctx;
+      this._stream = stream;
       if (ctx.state === 'suspended') {
         await ctx.resume();
       }
