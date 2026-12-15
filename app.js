@@ -1905,7 +1905,7 @@ function bindEvents() {
       }
     } else if (state.mode === 'tuner') {
       if (e.code === 'Space') {
-        if (activeElement?.matches('button:not(#btn-tuner-mic)')) return;
+        if (activeElement?.matches('#btn-tuner-reference')) return;
         e.preventDefault();
         toggleTunerMicrophone();
       } else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key >= '1' && e.key <= '6') {
