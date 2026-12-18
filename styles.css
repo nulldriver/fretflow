@@ -247,6 +247,607 @@ input {
   transform: scale(1.2);
 }
 
+.tuner-utility-btn.is-running {
+  border-color: rgba(56, 189, 248, 0.52);
+  background: rgba(56, 189, 248, 0.14);
+  color: #e0f2fe;
+}
+
+.tuner-utility-btn.is-running.is-in-tune {
+  border-color: rgba(16, 185, 129, 0.58);
+  background: rgba(16, 185, 129, 0.16);
+  color: #d1fae5;
+}
+
+.tuner-top-led {
+  display: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.55);
+  flex-shrink: 0;
+  transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.tuner-utility-btn.is-running .tuner-top-led {
+  display: inline-block;
+}
+
+.tuner-top-led.state-listening {
+  background: var(--accent-cyan);
+  box-shadow: 0 0 7px var(--accent-cyan-glow);
+}
+
+.tuner-top-led.state-in-tune {
+  background: #34d399;
+  box-shadow: 0 0 9px var(--accent-emerald);
+  transform: scale(1.28);
+}
+
+.tuner-top-led.state-close {
+  background: var(--accent-amber-bright);
+  box-shadow: 0 0 8px var(--accent-amber);
+  transform: scale(1.16);
+}
+
+.tuner-top-led.state-off {
+  background: var(--accent-coral);
+  box-shadow: 0 0 8px var(--accent-coral-glow);
+  transform: scale(1.16);
+}
+
+/* ================= GUITAR TUNER COMPANION STRIP ================= */
+.tuner-strip {
+  display: grid;
+  grid-template-columns: minmax(215px, 0.78fr) minmax(320px, 1.35fr) minmax(300px, 1.05fr);
+  align-items: stretch;
+  gap: 14px 18px;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, rgba(24, 31, 46, 0.94) 0%, var(--bg-surface) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.26);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tuner-strip.is-in-tune {
+  border-color: rgba(16, 185, 129, 0.48);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.32), 0 0 22px rgba(16, 185, 129, 0.12);
+}
+
+.tuner-transport-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tuner-transport-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tuner-listen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 15px;
+  min-width: 126px;
+  border-radius: 10px;
+  border: 1px solid #38bdf8;
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  color: #062235;
+  font-size: 0.87rem;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.26);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.tuner-listen-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.36);
+}
+
+.tuner-listen-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.tuner-listen-btn.running {
+  background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+  box-shadow: none;
+}
+
+.tuner-listen-btn.running .key-hint {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.tuner-level-box {
+  flex: 1 1 auto;
+  min-width: 68px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tuner-level-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #0b0f17;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.tuner-level-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-cyan) 0%, #34d399 75%, var(--accent-amber-bright) 100%);
+  transition: width 0.07s linear;
+}
+
+.tuner-status-text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.tuner-status-text.is-in-tune {
+  color: #6ee7b7;
+  font-weight: 650;
+}
+
+.tuner-status-text.is-coaching {
+  color: #fde68a;
+  font-weight: 600;
+}
+
+.tuner-status-text.is-error {
+  color: #fda4af;
+}
+
+/* Center Studio Cents Gauge Card */
+.tuner-gauge-card {
+  background: #0c1018;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 11px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.25s ease;
+}
+
+.tuner-gauge-card.is-holding {
+  opacity: 0.76;
+}
+
+.tuner-gauge-card.is-in-tune {
+  border-color: rgba(16, 185, 129, 0.48);
+  box-shadow: inset 0 0 24px rgba(16, 185, 129, 0.08);
+}
+
+.tuner-readout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tuner-side-cue {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  opacity: 0.55;
+  transition: all 0.14s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.tuner-side-cue.active-warn {
+  opacity: 1;
+  color: var(--accent-amber-bright);
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.36);
+}
+
+.tuner-side-cue.active-far {
+  opacity: 1;
+  color: #fecdd3;
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(244, 63, 94, 0.42);
+}
+
+.tuner-center-readout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tuner-note-badge {
+  min-width: 66px;
+  height: 52px;
+  padding: 0 10px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1px;
+  font-size: 1.52rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 50px;
+  background: var(--bg-surface-elevated);
+  border: 1.5px solid var(--border-strong);
+  color: var(--text-primary);
+  transition: all 0.15s ease;
+}
+
+.tuner-note-badge.wide-label {
+  font-size: 1.12rem;
+}
+
+.tuner-note-badge.idle {
+  color: var(--text-muted);
+}
+
+.tuner-note-badge.state-in-tune {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(16, 185, 129, 0.1));
+  border-color: #34d399;
+  color: #ecfdf5;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
+}
+
+.tuner-note-badge.state-close {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.08));
+  border-color: var(--accent-amber);
+  color: var(--accent-amber-bright);
+}
+
+.tuner-note-badge.state-off {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.2), rgba(244, 63, 94, 0.07));
+  border-color: var(--accent-coral);
+  color: #ffe4e6;
+}
+
+.tuner-note-octave {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.82;
+  margin-left: 1px;
+}
+
+.tuner-metrics-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.tuner-cents-pill {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 750;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.tuner-cents-pill.state-in-tune {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #a7f3d0;
+}
+
+.tuner-cents-pill.state-close {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.44);
+  color: var(--accent-amber-bright);
+}
+
+.tuner-cents-pill.state-off {
+  background: rgba(244, 63, 94, 0.15);
+  border-color: rgba(244, 63, 94, 0.44);
+  color: #fecdd3;
+}
+
+.tuner-freq-text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Horizontal Studio Cents Scale & Needle */
+.tuner-meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tuner-meter-scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  color: var(--text-muted);
+  padding: 0 2.5%;
+}
+
+.tuner-meter-scale .zero-mark {
+  color: #6ee7b7;
+  font-weight: 700;
+}
+
+.tuner-meter-track {
+  position: relative;
+  height: 24px;
+  border-radius: 8px;
+  background: #121826;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.tuner-sweet-spot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 45.4%;
+  width: 9.2%;
+  background: rgba(16, 185, 129, 0.14);
+  border-left: 1px dashed rgba(52, 211, 153, 0.42);
+  border-right: 1px dashed rgba(52, 211, 153, 0.42);
+  pointer-events: none;
+}
+
+.tuner-meter-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tuner-tick {
+  position: absolute;
+  top: 50%;
+  left: var(--tick-pct);
+  width: 1.5px;
+  height: 7px;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 1px;
+}
+
+.tuner-tick.major {
+  height: 12px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.tuner-tick.zero {
+  height: 18px;
+  width: 2px;
+  background: #34d399;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+}
+
+.tuner-meter-fill {
+  position: absolute;
+  top: 50%;
+  height: 6px;
+  transform: translateY(-50%);
+  left: 50%;
+  width: 0%;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: left 0.06s linear, width 0.06s linear, background-color 0.14s ease, opacity 0.16s ease;
+}
+
+.tuner-meter-fill.visible {
+  opacity: 0.72;
+}
+
+.tuner-meter-fill.state-in-tune {
+  background: var(--accent-emerald);
+}
+
+.tuner-meter-fill.state-close {
+  background: var(--accent-amber);
+}
+
+.tuner-meter-fill.state-off {
+  background: var(--accent-coral);
+}
+
+.tuner-meter-needle {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: var(--needle-pos, 50%);
+  width: 6px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: var(--text-muted);
+  opacity: 0.35;
+  transition: left 0.065s linear, background-color 0.14s ease, box-shadow 0.14s ease, opacity 0.15s ease;
+  pointer-events: none;
+}
+
+.tuner-meter-needle.active {
+  opacity: 1;
+}
+
+.tuner-meter-needle.state-in-tune {
+  background: #6ee7b7;
+  box-shadow: 0 0 12px var(--accent-emerald), 0 0 4px #fff;
+}
+
+.tuner-meter-needle.state-close {
+  background: var(--accent-amber-bright);
+  box-shadow: 0 0 10px var(--accent-amber);
+}
+
+.tuner-meter-needle.state-off {
+  background: #fb7185;
+  box-shadow: 0 0 10px var(--accent-coral);
+}
+
+/* Right Column: Mode & 6-String Reference Tones */
+.tuner-strings-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tuner-mode-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tuner-auto-chip {
+  padding: 5px 11px;
+  font-size: 0.78rem;
+}
+
+.tuner-auto-chip:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.tuner-reference-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tuner-ref-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tuner-tone-hint {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.tuner-strings-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tuner-str-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.14s ease;
+  user-select: none;
+}
+
+.tuner-str-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.tuner-str-btn .tuner-str-num {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.tuner-str-btn .tuner-str-note {
+  font-size: 0.84rem;
+  font-weight: 750;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+
+.tuner-str-btn.is-locked {
+  border-color: var(--accent-amber);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.08));
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.18);
+}
+
+.tuner-str-btn.is-locked .tuner-str-num {
+  color: var(--accent-amber-bright);
+}
+
+.tuner-str-btn.is-detected {
+  border-color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.15);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+}
+
+.tuner-str-btn.is-detected .tuner-str-num {
+  color: #7dd3fc;
+}
+
+.tuner-str-btn.is-in-tune {
+  border-color: #34d399;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(16, 185, 129, 0.1));
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.28);
+}
+
+.tuner-str-btn.is-in-tune .tuner-str-num,
+.tuner-str-btn.is-in-tune .tuner-str-note {
+  color: #ecfdf5;
+}
+
+.tuner-str-btn .tuned-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 6px var(--accent-emerald);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.tuner-str-btn.is-tuned .tuned-dot {
+  opacity: 1;
+  transform: scale(1);
+}
+
 /* ================= METRONOME COMPANION STRIP ================= */
 .metronome-strip {
   display: flex;
@@ -1885,9 +2486,22 @@ input {
   color: var(--text-primary);
 }
 
+@media (max-width: 1060px) {
+  .tuner-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tuner-gauge-card {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+
 @media (max-width: 900px) {
   .topbar {
     flex-wrap: wrap;
+  }
+  .tuner-strip {
+    grid-template-columns: 1fr;
   }
   .learn-grid {
     grid-template-columns: 1fr;
@@ -1908,6 +2522,7 @@ input {
   }
 
   .topbar,
+  .tuner-strip,
   .metronome-strip,
   .control-strip,
   .fretboard-stage,
@@ -1945,8 +2560,61 @@ input {
   .topbar-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 6px;
+  }
+
+  .topbar-actions > .utility-btn {
+    grid-column: span 2;
+  }
+
+  .topbar-actions > .utility-btn:nth-child(1),
+  .topbar-actions > .utility-btn:nth-child(2) {
+    grid-column: span 3;
+  }
+
+  /* Guitar Tuner Strip */
+  .tuner-strip {
+    gap: 12px;
+  }
+
+  .tuner-listen-btn {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .tuner-gauge-card {
+    padding: 10px 12px;
+  }
+
+  .tuner-side-cue {
+    font-size: 0.66rem;
+    padding: 2px 6px;
+  }
+
+  .tuner-note-badge {
+    min-width: 58px;
+    height: 46px;
+    line-height: 44px;
+    font-size: 1.35rem;
+  }
+
+  .tuner-mode-controls {
+    width: 100%;
+  }
+
+  .tuner-mode-controls .segmented-mini {
+    flex: 1 1 auto;
+  }
+
+  .tuner-auto-chip {
+    width: auto;
+    min-height: 36px;
+  }
+
+  .tuner-str-btn {
+    min-height: 44px;
+    padding: 6px 2px;
   }
 
   /* Metronome Strip */

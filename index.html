@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="FretFlow — Interactive 6-string guitar fretboard note trainer up to the 12th fret with momentary random flash drills, Web Audio guitar synthesis, built-in metronome, and bidirectional note/fret quizzes." />
+  <meta name="description" content="FretFlow — Interactive 6-string guitar fretboard note trainer up to the 12th fret with momentary random flash drills, Web Audio guitar synthesis, built-in chromatic &amp; guitar tuner, metronome, and bidirectional note/fret quizzes." />
   <title>FretFlow — Guitar Fretboard Note Trainer (Up to 12th Fret)</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23121722'/%3E%3Crect x='3' y='6' width='22' height='16' rx='3' stroke='%23fbbf24' stroke-width='1.8' fill='none'/%3E%3Cline x1='9' y1='6' x2='9' y2='22' stroke='%23fbbf24' stroke-width='2'/%3E%3Ccircle cx='17' cy='17' r='2.8' fill='%23f59e0b'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
@@ -44,6 +44,22 @@
 
       <div class="topbar-actions">
         <button
+          id="btn-tuner"
+          class="utility-btn tuner-utility-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="tuner-panel"
+          title="Toggle guitar tuner controls (press T to start or stop microphone)"
+        >
+          <span id="tuner-top-led" class="tuner-top-led" aria-hidden="true"></span>
+          <svg viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
+            <path d="M6.8 3.5V9.1C6.8 10.87 8.23 12.3 10 12.3C11.77 12.3 13.2 10.87 13.2 9.1V3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <line x1="10" y1="12.3" x2="10" y2="16.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span id="tuner-top-label">Tuner</span>
+        </button>
+
+        <button
           id="btn-metronome"
           class="utility-btn metro-utility-btn"
           type="button"
@@ -82,6 +98,97 @@
         </button>
       </div>
     </header>
+
+    <!-- Global Guitar Tuner Companion Bar -->
+    <section id="tuner-panel" class="tuner-strip hidden" aria-label="Guitar Tuner Controls">
+      <div class="tuner-transport-col">
+        <div class="tuner-transport-top">
+          <button id="btn-tuner-toggle" class="tuner-listen-btn" type="button" aria-pressed="false">
+            <span id="tuner-toggle-icon" aria-hidden="true">▶</span>
+            <span id="tuner-toggle-text">Start Mic</span>
+            <kbd class="key-hint">T</kbd>
+          </button>
+
+          <div class="tuner-level-box" title="Live microphone input level">
+            <span class="control-label">Mic Input</span>
+            <div class="tuner-level-track" aria-hidden="true">
+              <div id="tuner-level-fill" class="tuner-level-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <p id="tuner-status-text" class="tuner-status-text" role="status" aria-live="polite">
+          Enable mic to tune, or tap a string to hear its reference pitch.
+        </p>
+      </div>
+
+      <div id="tuner-gauge-card" class="tuner-gauge-card">
+        <div class="tuner-readout-row">
+          <span id="tuner-flat-cue" class="tuner-side-cue flat-cue" aria-hidden="true">♭ FLAT</span>
+
+          <div class="tuner-center-readout">
+            <div id="tuner-note-badge" class="tuner-note-badge idle">
+              <span id="tuner-note-name">—</span><span id="tuner-note-octave" class="tuner-note-octave"></span>
+            </div>
+            <div class="tuner-metrics-stack">
+              <output id="tuner-cents-pill" class="tuner-cents-pill idle">A4 = 440 Hz</output>
+              <span id="tuner-freq-text" class="tuner-freq-text">Standard &amp; Chromatic</span>
+            </div>
+          </div>
+
+          <span id="tuner-sharp-cue" class="tuner-side-cue sharp-cue" aria-hidden="true">SHARP ♯</span>
+        </div>
+
+        <div class="tuner-meter-wrap" aria-hidden="true">
+          <div class="tuner-meter-scale">
+            <span>−50¢</span>
+            <span>−25¢</span>
+            <span class="zero-mark">0¢</span>
+            <span>+25¢</span>
+            <span>+50¢</span>
+          </div>
+          <div id="tuner-meter-track" class="tuner-meter-track">
+            <div id="tuner-meter-ticks" class="tuner-meter-ticks"></div>
+            <div class="tuner-sweet-spot"></div>
+            <div id="tuner-meter-fill" class="tuner-meter-fill"></div>
+            <div id="tuner-meter-needle" class="tuner-meter-needle"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tuner-strings-col">
+        <div class="tuner-mode-row">
+          <div class="control-group">
+            <span class="control-label">Tuning Mode</span>
+            <div class="tuner-mode-controls">
+              <div class="segmented-mini" id="tuner-mode-group" role="group" aria-label="Tuner Mode">
+                <button type="button" class="seg-btn active" data-tmode="guitar">Standard (E–e)</button>
+                <button type="button" class="seg-btn" data-tmode="chromatic">Chromatic</button>
+              </div>
+              <button
+                type="button"
+                id="btn-tuner-auto"
+                class="toggle-chip active tuner-auto-chip"
+                aria-pressed="true"
+                title="Automatically detect which of the 6 guitar strings you are tuning"
+              >
+                Auto String
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tuner-reference-group">
+          <div class="tuner-ref-header">
+            <span id="tuner-strings-label" class="control-label">Target String &amp; Reference</span>
+            <span id="tuner-tone-hint" class="tuner-tone-hint">♪ Tap to lock &amp; hear</span>
+          </div>
+          <div id="tuner-strings-row" class="tuner-strings-row" role="group" aria-label="Guitar Strings and Reference Tones">
+            <!-- Populated dynamically: 6th E2 -> 1st e4 -->
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- Global Metronome Companion Bar -->
     <section id="metronome-panel" class="metronome-strip hidden" aria-label="Metronome Controls">
@@ -406,7 +513,7 @@
       <li><strong>Choose your strings.</strong> Use Focus Strings to practice one string, several, or all six.</li>
       <li><strong>Learn Mode:</strong> Press Start Flash and try to name each highlighted note before it’s revealed. Use Peek Notes to see the note names on your selected strings.</li>
       <li><strong>Test Mode:</strong> Name the note at a highlighted fret, find the fret for a given note, or mix both question types.</li>
-      <li><strong>Metronome:</strong> Open Metronome in the top bar (or press <strong>M</strong>) to keep time alongside any mode.</li>
+      <li><strong>Tuner &amp; Metronome:</strong> Open <strong>Tuner</strong> (or press <strong>T</strong>) to tune with your microphone or play open-string reference pitches, and open <strong>Metronome</strong> (or press <strong>M</strong>) to keep time alongside any mode.</li>
     </ul>
     <form method="dialog">
       <button class="primary-btn" type="submit" autofocus>Got it</button>

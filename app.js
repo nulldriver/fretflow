@@ -12,6 +12,12 @@ import {
   buildNotePool,
   parseNoteInput,
   ShuffledDeck,
+  OPEN_STRING_TARGETS,
+  TUNER_A4_HZ,
+  createYinWorkBuffers,
+  detectPitchYin,
+  analyzeTunerPitch,
+  TunerPitchSmoother,
 } from './theory.js';
 import { guitarAudio } from './audio.js';
 
@@ -41,6 +47,10 @@ const TIME_SIGNATURES = {
   '4/4': { beats: 4 },
   '6/8': { beats: 6 },
 };
+
+const TUNER_ANALYZE_INTERVAL_MS = 28;
+const TUNER_HOLD_READING_MS = 1200;
+const TUNER_TUNED_LATCH_MS = 550;
 
 function clampBpm(bpm) {
   return Math.min(METRO_MAX_BPM, Math.max(METRO_MIN_BPM, Math.round(bpm)));
@@ -167,6 +177,31 @@ const state = {
     tapResetTimerId: null,
     tapFlashTimerId: null,
   },
+
+  // Global guitar tuner state
+  tuner: {
+    panelOpen: false,
+    isListening: false,
+    isStarting: false,
+    tuningMode: 'guitar', // 'guitar' | 'chromatic'
+    lockedString: null, // null (Auto) or 1..6 in 'guitar' mode
+    referencePreview: null, // target shown while playing reference tone with mic off
+    referenceTimerId: null,
+    tunedStrings: new Set(),
+    inTuneCandidateString: null,
+    inTuneSinceMs: 0,
+    reading: null,
+    lastReadingAtMs: 0,
+    isHoldingReading: false,
+    inputLevel: 0,
+    errorMsg: null,
+    statusOverrideMsg: null,
+    statusOverrideTimerId: null,
+    rafId: null,
+    lastAnalyzeAtMs: 0,
+    workBuffers: createYinWorkBuffers(4096),
+    smoother: new TunerPitchSmoother(),
+  },
 };
 
 // DOM registry for fretboard elements: cellMap[`${stringNum}:${fret}`] -> { cell, puck }
@@ -180,6 +215,9 @@ const dom = {};
 function cacheDom() {
   dom.tabLearn = document.getElementById('tab-learn');
   dom.tabTest = document.getElementById('tab-test');
+  dom.btnTuner = document.getElementById('btn-tuner');
+  dom.tunerTopLed = document.getElementById('tuner-top-led');
+  dom.tunerTopLabel = document.getElementById('tuner-top-label');
   dom.btnMetronome = document.getElementById('btn-metronome');
   dom.metroTopLed = document.getElementById('metro-top-led');
   dom.metroTopLabel = document.getElementById('metro-top-label');
@@ -191,6 +229,30 @@ function cacheDom() {
   dom.welcomeDialog = document.getElementById('welcome-dialog');
   dom.btnFeedback = document.getElementById('btn-feedback');
   dom.feedbackDialog = document.getElementById('feedback-dialog');
+
+  // Guitar tuner companion bar
+  dom.tunerPanel = document.getElementById('tuner-panel');
+  dom.btnTunerToggle = document.getElementById('btn-tuner-toggle');
+  dom.tunerToggleIcon = document.getElementById('tuner-toggle-icon');
+  dom.tunerToggleText = document.getElementById('tuner-toggle-text');
+  dom.tunerLevelFill = document.getElementById('tuner-level-fill');
+  dom.tunerStatusText = document.getElementById('tuner-status-text');
+  dom.tunerGaugeCard = document.getElementById('tuner-gauge-card');
+  dom.tunerFlatCue = document.getElementById('tuner-flat-cue');
+  dom.tunerSharpCue = document.getElementById('tuner-sharp-cue');
+  dom.tunerNoteBadge = document.getElementById('tuner-note-badge');
+  dom.tunerNoteName = document.getElementById('tuner-note-name');
+  dom.tunerNoteOctave = document.getElementById('tuner-note-octave');
+  dom.tunerCentsPill = document.getElementById('tuner-cents-pill');
+  dom.tunerFreqText = document.getElementById('tuner-freq-text');
+  dom.tunerMeterTicks = document.getElementById('tuner-meter-ticks');
+  dom.tunerMeterFill = document.getElementById('tuner-meter-fill');
+  dom.tunerMeterNeedle = document.getElementById('tuner-meter-needle');
+  dom.tunerModeGroup = document.getElementById('tuner-mode-group');
+  dom.btnTunerAuto = document.getElementById('btn-tuner-auto');
+  dom.tunerStringsLabel = document.getElementById('tuner-strings-label');
+  dom.tunerToneHint = document.getElementById('tuner-tone-hint');
+  dom.tunerStringsRow = document.getElementById('tuner-strings-row');
 
   // Metronome companion bar
   dom.metronomePanel = document.getElementById('metronome-panel');
@@ -331,6 +393,12 @@ function loadSavedState() {
     if (typeof saved.metroPanelOpen === 'boolean') {
       state.metronome.panelOpen = saved.metroPanelOpen;
     }
+    if (typeof saved.tunerPanelOpen === 'boolean') {
+      state.tuner.panelOpen = saved.tunerPanelOpen;
+    }
+    if (['guitar', 'chromatic'].includes(saved.tunerMode)) {
+      state.tuner.tuningMode = saved.tunerMode;
+    }
     // Preferences saved before the welcome dialog indicate a returning user.
     state.hasSeenWelcome = saved.hasSeenWelcome !== false;
   } catch {
@@ -356,6 +424,8 @@ function saveState() {
         metroBpm: state.metronome.bpm,
         metroTimeSig: state.metronome.timeSignature,
         metroPanelOpen: state.metronome.panelOpen,
+        tunerPanelOpen: state.tuner.panelOpen,
+        tunerMode: state.tuner.tuningMode,
         hasSeenWelcome: state.hasSeenWelcome,
       })
     );
@@ -767,7 +837,8 @@ function updateControlStates() {
   updateSpeedSliderUI();
   updateThinkSliderUI();
 
-  // Metronome companion controls
+  // Guitar tuner & metronome companion controls
+  updateTunerUI();
   updateMetronomeUI();
 
   // Quiz type buttons
@@ -935,6 +1006,503 @@ function renderFretboardState() {
       }
     }
   }
+}
+
+/* ================= GUITAR TUNER ENGINE ================= */
+
+function centsToMeterPct(clampedCents) {
+  return 50 + (clampedCents / 50) * 46;
+}
+
+function formatSignedCents(cents) {
+  const rounded = Math.round(cents);
+  if (rounded === 0) return '0¢';
+  return rounded > 0 ? `+${rounded}¢` : `−${Math.abs(rounded)}¢`;
+}
+
+function buildTunerMeterTicks() {
+  dom.tunerMeterTicks.innerHTML = '';
+  for (let c = -50; c <= 50; c += 5) {
+    const tick = document.createElement('span');
+    tick.className = 'tuner-tick';
+    if (c === 0) {
+      tick.classList.add('zero');
+    } else if (c % 25 === 0) {
+      tick.classList.add('major');
+    }
+    tick.style.setProperty('--tick-pct', `${centsToMeterPct(c).toFixed(2)}%`);
+    dom.tunerMeterTicks.appendChild(tick);
+  }
+}
+
+function buildTunerStringButtons() {
+  dom.tunerStringsRow.innerHTML = '';
+  for (const target of OPEN_STRING_TARGETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tuner-str-btn';
+    btn.dataset.string = String(target.stringNumber);
+    btn.title = `${target.label} (${target.freq.toFixed(1)} Hz) — click to hear reference tone`;
+    btn.innerHTML = `
+      <span class="tuned-dot" aria-hidden="true"></span>
+      <span class="tuner-str-num">${ORDINALS[target.stringNumber]}</span>
+      <span class="tuner-str-note">${target.displayName}</span>
+    `;
+    btn.addEventListener('click', () => handleTunerStringClick(target));
+    dom.tunerStringsRow.appendChild(btn);
+  }
+}
+
+function showTemporaryTunerMessage(msg, durationMs = 2600) {
+  const t = state.tuner;
+  if (t.statusOverrideTimerId) {
+    clearTimeout(t.statusOverrideTimerId);
+  }
+  t.statusOverrideMsg = msg;
+  updateTunerUI();
+  t.statusOverrideTimerId = setTimeout(() => {
+    t.statusOverrideMsg = null;
+    t.statusOverrideTimerId = null;
+    updateTunerUI();
+  }, durationMs);
+}
+
+function handleTunerStringClick(target) {
+  const t = state.tuner;
+
+  if (t.tuningMode === 'guitar') {
+    if (t.lockedString !== target.stringNumber) {
+      t.lockedString = target.stringNumber;
+      // Re-evaluate active reading against newly locked string immediately
+      if (t.reading) {
+        t.reading = analyzeTunerPitch(t.reading.freq, {
+          tuningMode: 'guitar',
+          lockedString: t.lockedString,
+        });
+      }
+    }
+  }
+
+  animateStringPluck(target.stringNumber);
+
+  if (state.soundEnabled) {
+    guitarAudio.pluck(target.freq, 2.3);
+    if (!t.isListening) {
+      if (t.referenceTimerId) clearTimeout(t.referenceTimerId);
+      t.referencePreview = target;
+      t.referenceTimerId = setTimeout(() => {
+        t.referencePreview = null;
+        t.referenceTimerId = null;
+        updateTunerUI();
+      }, 2300);
+    }
+  } else {
+    showTemporaryTunerMessage(
+      'Sound is muted — turn Sound On in the top bar to hear reference tones.'
+    );
+  }
+
+  updateTunerUI();
+}
+
+function setTunerAutoString() {
+  const t = state.tuner;
+  if (t.tuningMode !== 'guitar' || t.lockedString === null) return;
+  t.lockedString = null;
+  if (t.reading) {
+    t.reading = analyzeTunerPitch(t.reading.freq, {
+      tuningMode: 'guitar',
+      lockedString: null,
+    });
+  }
+  updateTunerUI();
+}
+
+function setTunerMode(nextMode) {
+  if (!['guitar', 'chromatic'].includes(nextMode) || state.tuner.tuningMode === nextMode) return;
+  const t = state.tuner;
+  t.tuningMode = nextMode;
+  if (t.reading) {
+    t.reading = analyzeTunerPitch(t.reading.freq, {
+      tuningMode: t.tuningMode,
+      lockedString: t.lockedString,
+    });
+  }
+  saveState();
+  updateTunerUI();
+}
+
+function describeMicError(err) {
+  const name = err?.name || err?.code || '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+    return 'Microphone permission blocked — allow mic access in your browser, or tune by ear with the string buttons.';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'No microphone found — connect a mic to tune live, or tap any string to tune by ear.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'Microphone is busy in another app — close other audio apps and try again.';
+  }
+  if (name === 'MIC_UNSUPPORTED') {
+    return 'Live microphone tuning requires HTTPS or localhost in a modern browser.';
+  }
+  return 'Could not access microphone — tap any string on the right to hear its reference pitch.';
+}
+
+function updateTunerUI() {
+  const t = state.tuner;
+  const isGuitarMode = t.tuningMode === 'guitar';
+  const r = t.reading;
+
+  // Topbar button & LED
+  dom.btnTuner.classList.toggle('active', t.panelOpen);
+  dom.btnTuner.classList.toggle('is-running', t.isListening);
+  dom.btnTuner.classList.toggle('is-in-tune', Boolean(t.isListening && r && r.isInTune));
+  dom.btnTuner.setAttribute('aria-expanded', String(t.panelOpen));
+
+  dom.tunerTopLed.className = 'tuner-top-led';
+  if (t.isListening) {
+    if (!r) {
+      dom.tunerTopLed.classList.add('state-listening');
+      dom.tunerTopLabel.textContent = t.panelOpen ? 'Tuner' : 'Listening…';
+    } else {
+      const noteText = formatPitchClass(r.pc, state.accidentalStyle);
+      const toneClass = r.isInTune ? 'state-in-tune' : r.isClose ? 'state-close' : 'state-off';
+      dom.tunerTopLed.classList.add(toneClass);
+      dom.tunerTopLabel.textContent = t.panelOpen
+        ? 'Tuner'
+        : `${noteText}${r.octave} · ${formatSignedCents(r.cents)}`;
+    }
+  } else {
+    dom.tunerTopLabel.textContent = 'Tuner';
+  }
+
+  dom.tunerPanel.classList.toggle('hidden', !t.panelOpen);
+  dom.tunerPanel.classList.toggle('is-in-tune', Boolean(t.isListening && r && r.isInTune));
+
+  // Transport button & input meter
+  dom.btnTunerToggle.disabled = t.isStarting;
+  dom.btnTunerToggle.classList.toggle('running', t.isListening);
+  dom.btnTunerToggle.setAttribute('aria-pressed', String(t.isListening));
+  dom.tunerToggleIcon.textContent = t.isListening ? '■' : '▶';
+  dom.tunerToggleText.textContent = t.isStarting
+    ? 'Starting…'
+    : t.isListening
+      ? 'Stop Mic'
+      : 'Start Mic';
+
+  const levelPct = t.isListening ? Math.min(100, Math.pow(t.inputLevel * 6.5, 0.65) * 100) : 0;
+  dom.tunerLevelFill.style.width = `${levelPct.toFixed(1)}%`;
+
+  // Mode segmented toggle & Auto String chip
+  for (const btn of dom.tunerModeGroup.querySelectorAll('.seg-btn')) {
+    const active = btn.dataset.tmode === t.tuningMode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+
+  const isAutoActive = isGuitarMode && t.lockedString === null;
+  dom.btnTunerAuto.disabled = !isGuitarMode;
+  dom.btnTunerAuto.classList.toggle('active', isAutoActive);
+  dom.btnTunerAuto.setAttribute('aria-pressed', String(isAutoActive));
+  dom.tunerStringsLabel.textContent = isGuitarMode
+    ? 'Target String & Reference'
+    : 'Reference Tones (Open Strings)';
+  dom.tunerToneHint.textContent = isGuitarMode ? '♪ Tap to lock & hear' : '♪ Tap string to hear';
+
+  // 6-String buttons
+  for (const btn of dom.tunerStringsRow.querySelectorAll('.tuner-str-btn')) {
+    const sNum = Number(btn.dataset.string);
+    const target = OPEN_STRING_TARGETS.find((s) => s.stringNumber === sNum);
+    const isLocked = isGuitarMode && t.lockedString === sNum;
+    const isDetected = Boolean(r && r.stringNumber === sNum && !isLocked);
+    const isStringInTune = Boolean(r && r.stringNumber === sNum && r.isInTune);
+    const isTuned = t.tunedStrings.has(sNum);
+
+    if (target) {
+      btn.title = isGuitarMode
+        ? `${target.label} (${target.freq.toFixed(1)} Hz) — click to lock target string & hear reference tone`
+        : `${target.label} (${target.freq.toFixed(1)} Hz) — click to hear reference tone`;
+    }
+
+    btn.classList.toggle('is-locked', isLocked);
+    btn.classList.toggle('is-detected', isDetected && !isStringInTune);
+    btn.classList.toggle('is-in-tune', isStringInTune);
+    btn.classList.toggle('is-tuned', isTuned);
+    btn.setAttribute('aria-pressed', String(isLocked));
+  }
+
+  // Gauge card, readout, needle, and coaching status
+  dom.tunerGaugeCard.classList.toggle('is-holding', Boolean(r && t.isHoldingReading));
+  dom.tunerGaugeCard.classList.toggle('is-in-tune', Boolean(r && r.isInTune));
+  dom.tunerFlatCue.className = 'tuner-side-cue flat-cue';
+  dom.tunerSharpCue.className = 'tuner-side-cue sharp-cue';
+
+  if (r) {
+    const noteLabel = formatPitchClass(r.pc, state.accidentalStyle);
+    const stateClass = r.isInTune ? 'state-in-tune' : r.isClose ? 'state-close' : 'state-off';
+
+    dom.tunerNoteName.textContent = noteLabel;
+    dom.tunerNoteOctave.textContent = String(r.octave);
+    dom.tunerNoteBadge.className = `tuner-note-badge ${stateClass}${
+      noteLabel.length > 2 ? ' wide-label' : ''
+    }`;
+
+    if (r.status === 'flat') {
+      dom.tunerFlatCue.classList.add(r.isClose ? 'active-warn' : 'active-far');
+    } else if (r.status === 'sharp') {
+      dom.tunerSharpCue.classList.add(r.isClose ? 'active-warn' : 'active-far');
+    }
+
+    const centsText = r.isInTune
+      ? `${formatSignedCents(r.cents)} · In Tune`
+      : r.isOutOfScale
+        ? `${formatSignedCents(r.cents)} (${r.cents < 0 ? 'Far Low' : 'Far High'})`
+        : formatSignedCents(r.cents);
+    dom.tunerCentsPill.textContent = centsText;
+    dom.tunerCentsPill.className = `tuner-cents-pill ${stateClass}`;
+    dom.tunerFreqText.textContent = `${r.freq.toFixed(1)} Hz · Target ${r.targetFreq.toFixed(1)} Hz`;
+
+    const needlePct = centsToMeterPct(r.clampedCents);
+    dom.tunerMeterNeedle.style.setProperty('--needle-pos', `${needlePct.toFixed(2)}%`);
+    dom.tunerMeterNeedle.className = `tuner-meter-needle active ${stateClass}`;
+
+    const fillLeft = Math.min(50, needlePct);
+    const fillWidth = Math.abs(needlePct - 50);
+    dom.tunerMeterFill.style.left = `${fillLeft.toFixed(2)}%`;
+    dom.tunerMeterFill.style.width = `${fillWidth.toFixed(2)}%`;
+    dom.tunerMeterFill.className = `tuner-meter-fill visible ${stateClass}`;
+
+    // Status message
+    dom.tunerStatusText.className = 'tuner-status-text';
+    if (t.statusOverrideMsg) {
+      dom.tunerStatusText.textContent = t.statusOverrideMsg;
+    } else if (r.isInTune) {
+      dom.tunerStatusText.classList.add('is-in-tune');
+      dom.tunerStatusText.textContent = r.stringLabel
+        ? `In tune ✓ — ${r.stringLabel} (${noteLabel}${r.octave})`
+        : `In tune ✓ — ${noteLabel}${r.octave} (${r.freq.toFixed(1)} Hz)`;
+    } else {
+      dom.tunerStatusText.classList.add('is-coaching');
+      const heardLabel = formatPitchClass(r.heardPc, state.accidentalStyle);
+      if (isGuitarMode && Math.abs(r.cents) > 55) {
+        const dir = r.cents < 0 ? 'Tune UP ↑' : 'Tune DOWN ↓';
+        dom.tunerStatusText.textContent = `Hearing ${heardLabel}${r.heardOctave} — ${dir} toward ${r.stringLabel}`;
+      } else if (r.status === 'flat') {
+        dom.tunerStatusText.textContent = r.stringLabel
+          ? `Flat — Tune UP ↑ on ${r.stringLabel}`
+          : `Flat — Tune UP ↑ toward ${noteLabel}${r.octave}`;
+      } else {
+        dom.tunerStatusText.textContent = r.stringLabel
+          ? `Sharp — Tune DOWN ↓ on ${r.stringLabel}`
+          : `Sharp — Tune DOWN ↓ toward ${noteLabel}${r.octave}`;
+      }
+    }
+    return;
+  }
+
+  // No live microphone reading — check reference tone preview or idle/error state
+  dom.tunerMeterNeedle.style.setProperty('--needle-pos', '50%');
+  dom.tunerMeterNeedle.className = 'tuner-meter-needle';
+  dom.tunerMeterFill.style.left = '50%';
+  dom.tunerMeterFill.style.width = '0%';
+  dom.tunerMeterFill.className = 'tuner-meter-fill';
+
+  if (!t.isListening && t.referencePreview) {
+    const ref = t.referencePreview;
+    const refLabel = formatPitchClass(ref.pc, state.accidentalStyle);
+    dom.tunerNoteName.textContent = refLabel;
+    dom.tunerNoteOctave.textContent = String(ref.octave);
+    dom.tunerNoteBadge.className = `tuner-note-badge state-close${
+      refLabel.length > 2 ? ' wide-label' : ''
+    }`;
+    dom.tunerCentsPill.textContent = '♪ Reference Tone';
+    dom.tunerCentsPill.className = 'tuner-cents-pill state-close';
+    dom.tunerFreqText.textContent = `${ref.label} · ${ref.freq.toFixed(1)} Hz`;
+  } else {
+    const lockedTarget =
+      isGuitarMode && t.lockedString !== null
+        ? OPEN_STRING_TARGETS.find((s) => s.stringNumber === t.lockedString)
+        : null;
+
+    if (lockedTarget) {
+      dom.tunerNoteName.textContent = formatPitchClass(lockedTarget.pc, state.accidentalStyle);
+      dom.tunerNoteOctave.textContent = String(lockedTarget.octave);
+      dom.tunerNoteBadge.className = 'tuner-note-badge idle';
+      dom.tunerCentsPill.textContent = `Locked · ${ORDINALS[lockedTarget.stringNumber]} String`;
+      dom.tunerCentsPill.className = 'tuner-cents-pill idle';
+      dom.tunerFreqText.textContent = `Target ${lockedTarget.freq.toFixed(1)} Hz`;
+    } else {
+      dom.tunerNoteName.textContent = '—';
+      dom.tunerNoteOctave.textContent = '';
+      dom.tunerNoteBadge.className = 'tuner-note-badge idle';
+      dom.tunerCentsPill.textContent = `A4 = ${TUNER_A4_HZ} Hz`;
+      dom.tunerCentsPill.className = 'tuner-cents-pill idle';
+      dom.tunerFreqText.textContent = isGuitarMode
+        ? 'Standard (E A D G B e)'
+        : 'Chromatic (All 12 Notes)';
+    }
+  }
+
+  dom.tunerStatusText.className = 'tuner-status-text';
+  if (t.statusOverrideMsg) {
+    dom.tunerStatusText.textContent = t.statusOverrideMsg;
+  } else if (t.errorMsg) {
+    dom.tunerStatusText.classList.add('is-error');
+    dom.tunerStatusText.textContent = t.errorMsg;
+  } else if (t.isStarting) {
+    dom.tunerStatusText.textContent = 'Requesting microphone access…';
+  } else if (t.isListening) {
+    dom.tunerStatusText.textContent =
+      isGuitarMode && t.lockedString !== null
+        ? `Listening for ${ORDINALS[t.lockedString]} string — pluck a single note…`
+        : 'Listening — pluck a single guitar string clearly…';
+  } else if (t.referencePreview) {
+    dom.tunerStatusText.textContent = `Playing ${t.referencePreview.label} (${t.referencePreview.freq.toFixed(1)} Hz) reference tone.`;
+  } else {
+    dom.tunerStatusText.textContent =
+      'Enable mic to tune live, or tap a string to hear its reference pitch.';
+  }
+}
+
+function tunerAnalysisLoop(nowMs) {
+  const t = state.tuner;
+  if (!t.isListening) return;
+
+  if (nowMs - t.lastAnalyzeAtMs >= TUNER_ANALYZE_INTERVAL_MS) {
+    t.lastAnalyzeAtMs = nowMs;
+    const frame = guitarAudio.readTunerSamples();
+
+    if (frame) {
+      const det = detectPitchYin(frame.samples, frame.sampleRate, {
+        workBuffers: t.workBuffers,
+      });
+
+      // Smooth input meter decay / attack
+      t.inputLevel =
+        det.rms > t.inputLevel
+          ? det.rms
+          : t.inputLevel * 0.82 + det.rms * 0.18;
+
+      if (det.freq !== null) {
+        const smoothedFreq = t.smoother.push(det.freq, nowMs);
+        const reading = analyzeTunerPitch(smoothedFreq, {
+          tuningMode: t.tuningMode,
+          lockedString: t.lockedString,
+          prevTargetMidi: t.reading?.targetMidi ?? null,
+          prevStringNumber: t.reading?.stringNumber ?? null,
+        });
+
+        t.reading = reading;
+        t.lastReadingAtMs = nowMs;
+        t.isHoldingReading = false;
+
+        // Track sustained in-tune lock on standard strings to light up tuned dots
+        if (reading && reading.isInTune && reading.stringNumber !== null) {
+          if (t.inTuneCandidateString === reading.stringNumber) {
+            if (nowMs - t.inTuneSinceMs >= TUNER_TUNED_LATCH_MS) {
+              t.tunedStrings.add(reading.stringNumber);
+            }
+          } else {
+            t.inTuneCandidateString = reading.stringNumber;
+            t.inTuneSinceMs = nowMs;
+          }
+        } else {
+          t.inTuneCandidateString = null;
+          t.inTuneSinceMs = 0;
+        }
+      } else {
+        t.inTuneCandidateString = null;
+        t.inTuneSinceMs = 0;
+
+        if (t.reading) {
+          if (nowMs - t.lastReadingAtMs <= TUNER_HOLD_READING_MS) {
+            t.isHoldingReading = true;
+          } else {
+            t.reading = null;
+            t.isHoldingReading = false;
+            t.smoother.reset();
+          }
+        }
+      }
+
+      updateTunerUI();
+    }
+  }
+
+  t.rafId = requestAnimationFrame(tunerAnalysisLoop);
+}
+
+async function startTuner() {
+  const t = state.tuner;
+  if (t.isListening || t.isStarting) return;
+
+  t.isStarting = true;
+  t.errorMsg = null;
+  t.referencePreview = null;
+  if (t.referenceTimerId) {
+    clearTimeout(t.referenceTimerId);
+    t.referenceTimerId = null;
+  }
+  updateTunerUI();
+
+  try {
+    const res = await guitarAudio.startTunerMic({
+      onEnded: () => {
+        stopTuner();
+      },
+    });
+    t.isStarting = false;
+    if (res?.cancelled) {
+      updateTunerUI();
+      return;
+    }
+    t.isListening = true;
+    t.reading = null;
+    t.isHoldingReading = false;
+    t.inputLevel = 0;
+    t.lastAnalyzeAtMs = 0;
+    t.smoother.reset();
+    updateTunerUI();
+    t.rafId = requestAnimationFrame(tunerAnalysisLoop);
+  } catch (err) {
+    t.isStarting = false;
+    t.isListening = false;
+    t.errorMsg = describeMicError(err);
+    updateTunerUI();
+  }
+}
+
+function stopTuner() {
+  const t = state.tuner;
+  if (t.rafId) {
+    cancelAnimationFrame(t.rafId);
+    t.rafId = null;
+  }
+  guitarAudio.stopTunerMic();
+  t.isStarting = false;
+  t.isListening = false;
+  t.reading = null;
+  t.isHoldingReading = false;
+  t.inputLevel = 0;
+  t.inTuneCandidateString = null;
+  t.inTuneSinceMs = 0;
+  t.smoother.reset();
+  updateTunerUI();
+}
+
+function toggleTunerListening() {
+  if (state.tuner.isListening || state.tuner.isStarting) {
+    stopTuner();
+  } else {
+    startTuner();
+  }
+}
+
+function toggleTunerPanel() {
+  state.tuner.panelOpen = !state.tuner.panelOpen;
+  saveState();
+  updateTunerUI();
 }
 
 /* ================= METRONOME ENGINE ================= */
@@ -1657,6 +2225,16 @@ function bindEvents() {
   dom.tabLearn.addEventListener('click', () => setMode('learn'));
   dom.tabTest.addEventListener('click', () => setMode('test'));
 
+  // Guitar tuner controls
+  dom.btnTuner.addEventListener('click', toggleTunerPanel);
+  dom.btnTunerToggle.addEventListener('click', toggleTunerListening);
+  dom.btnTunerAuto.addEventListener('click', setTunerAutoString);
+  dom.tunerModeGroup.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    setTunerMode(btn.dataset.tmode);
+  });
+
   // Metronome controls
   dom.btnMetronome.addEventListener('click', toggleMetronomePanel);
   dom.btnMetroToggle.addEventListener('click', toggleMetronomeRunning);
@@ -1907,6 +2485,19 @@ function bindEvents() {
     const tag = activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
+    if (e.code === 'KeyT' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
+      e.preventDefault();
+      if (!state.tuner.panelOpen && !state.tuner.isListening) {
+        state.tuner.panelOpen = true;
+        saveState();
+        updateTunerUI();
+        startTuner();
+      } else {
+        toggleTunerListening();
+      }
+      return;
+    }
+
     if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
       e.preventDefault();
       toggleMetronomeRunning();
@@ -1916,7 +2507,7 @@ function bindEvents() {
     if (
       (e.code === 'Space' || e.code === 'Enter') &&
       activeElement?.matches(
-        '.string-pill, .string-badge-btn, [aria-haspopup="dialog"], #btn-metronome, #metronome-panel button'
+        '.string-pill, .string-badge-btn, [aria-haspopup="dialog"], #btn-tuner, #tuner-panel button, #btn-metronome, #metronome-panel button'
       )
     ) return;
 
@@ -1949,6 +2540,8 @@ function init() {
   buildFretboard();
   buildAnswerPads();
   buildSpeedSliderDetents();
+  buildTunerMeterTicks();
+  buildTunerStringButtons();
   buildMetronomeBeatDots();
   rebuildDecks();
   bindEvents();

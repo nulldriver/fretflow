@@ -6,6 +6,14 @@ class GuitarAudioEngine {
     this.enabled = true;
     this.activeVoices = new Set();
     this._clickNoiseBuf = null;
+
+    this._tunerSessionId = 0;
+    this._tunerStream = null;
+    this._tunerSource = null;
+    this._tunerHighpass = null;
+    this._tunerLowpass = null;
+    this._tunerAnalyser = null;
+    this._tunerTimeBuf = null;
   }
 
   /**
@@ -248,6 +256,166 @@ class GuitarAudioEngine {
       this.activeVoices.delete(masterGain);
       masterGain.disconnect();
     };
+  }
+
+  isTunerMicActive() {
+    return Boolean(this._tunerAnalyser && this._tunerStream);
+  }
+
+  /**
+   * Opens a raw instrument-friendly microphone stream (disabling voice AGC/noise suppression
+   * so sustained guitar notes are not gated out) through a 52 Hz–1400 Hz bandpass chain
+   * into a 4096-sample time-domain AnalyserNode. Never routes mic audio to speakers.
+   */
+  async startTunerMic({ onEnded } = {}) {
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      const err = new Error('Microphone input is not supported in this browser or context.');
+      err.code = 'MIC_UNSUPPORTED';
+      throw err;
+    }
+
+    this.stopTunerMic();
+    const sessionId = ++this._tunerSessionId;
+
+    const ctx = this.ensureClockContext();
+    if (!ctx) {
+      const err = new Error('Web Audio API is unavailable.');
+      err.code = 'AUDIO_CTX_UNAVAILABLE';
+      throw err;
+    }
+
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+    } catch (err) {
+      if (err?.name === 'OverconstrainedError' || err?.name === 'TypeError') {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } else {
+        throw err;
+      }
+    }
+
+    // Guard against cancellation while permission prompt was open
+    if (sessionId !== this._tunerSessionId) {
+      for (const track of stream.getTracks()) {
+        track.stop();
+      }
+      return { cancelled: true };
+    }
+
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        // Ignore; read loop will resume if needed
+      }
+    }
+
+    if (sessionId !== this._tunerSessionId) {
+      for (const track of stream.getTracks()) {
+        track.stop();
+      }
+      return { cancelled: true };
+    }
+
+    const source = ctx.createMediaStreamSource(stream);
+
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.setValueAtTime(52, ctx.currentTime);
+    highpass.Q.setValueAtTime(0.707, ctx.currentTime);
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(1400, ctx.currentTime);
+    lowpass.Q.setValueAtTime(0.707, ctx.currentTime);
+
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 4096;
+    analyser.smoothingTimeConstant = 0;
+
+    source.connect(highpass);
+    highpass.connect(lowpass);
+    lowpass.connect(analyser);
+
+    this._tunerStream = stream;
+    this._tunerSource = source;
+    this._tunerHighpass = highpass;
+    this._tunerLowpass = lowpass;
+    this._tunerAnalyser = analyser;
+    if (!this._tunerTimeBuf || this._tunerTimeBuf.length !== analyser.fftSize) {
+      this._tunerTimeBuf = new Float32Array(analyser.fftSize);
+    }
+
+    const primaryTrack = stream.getAudioTracks()[0];
+    if (primaryTrack && typeof onEnded === 'function') {
+      primaryTrack.addEventListener(
+        'ended',
+        () => {
+          if (this._tunerSessionId === sessionId) {
+            this.stopTunerMic();
+            onEnded();
+          }
+        },
+        { once: true }
+      );
+    }
+
+    return { cancelled: false, sampleRate: ctx.sampleRate };
+  }
+
+  readTunerSamples() {
+    if (!this._tunerAnalyser || !this._tunerTimeBuf || !this.ctx) return null;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+      return null;
+    }
+    this._tunerAnalyser.getFloatTimeDomainData(this._tunerTimeBuf);
+    return {
+      samples: this._tunerTimeBuf,
+      sampleRate: this.ctx.sampleRate,
+    };
+  }
+
+  stopTunerMic() {
+    this._tunerSessionId += 1;
+
+    for (const node of [
+      this._tunerSource,
+      this._tunerHighpass,
+      this._tunerLowpass,
+      this._tunerAnalyser,
+    ]) {
+      if (node) {
+        try {
+          node.disconnect();
+        } catch {
+          // Ignore already-disconnected nodes
+        }
+      }
+    }
+
+    if (this._tunerStream) {
+      for (const track of this._tunerStream.getTracks()) {
+        try {
+          track.stop();
+        } catch {
+          // Ignore stopped tracks
+        }
+      }
+    }
+
+    this._tunerStream = null;
+    this._tunerSource = null;
+    this._tunerHighpass = null;
+    this._tunerLowpass = null;
+    this._tunerAnalyser = null;
   }
 }
 
