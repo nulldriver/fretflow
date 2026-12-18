@@ -16,8 +16,12 @@ An interactive, zero-dependency web application for mastering the notes across a
   - **Given Fret → Name Note**: Highlights a `?` on one of your selected strings; answer via the chromatic note pad or keyboard input (e.g., `F#` or `Gb`).
   - **Given Note → Find Fret**: Prompts a target note; answer by clicking directly on the fretboard, selecting a fret button (`Open (0)`–`12`), or typing the fret number (recognizing both `0` and `12` when Open `0` is enabled for the octave note).
   - **Mixed Mode**: Randomly alternates between both directions with live score, accuracy, and streak tracking.
+- **Global Metronome Companion**:
+  - Accessible anytime from the top bar so it can keep time alongside Learn Mode, Test Mode, or free fretboard practice (even when collapsed, the top-bar button displays the live BPM and a pulsing beat LED).
+  - **Sample-Accurate Timing**: Web Audio lookahead scheduler (`40–240 BPM`) with slider, `−` / `+` steppers (hold to repeat, `Shift+Click` for `±5 BPM`), and **Tap Tempo**.
+  - **Time Signatures & Visual Beat Dots**: Supports `2/4`, `3/4`, `4/4`, and `6/8` with accented Beat 1 downbeats (plus secondary Beat 4 pulse in `6/8`) and numbered visual beat indicators.
 - **Practice Filters**:
-  - Filter to **All 12** chromatic notes, **Naturals (A–G)** only, or **♯ / ♭ Only**.
+  - Filter to **All 12** chromatic notes, **Naturals (A–G)** only, **♯ / ♭ Only**, or fretboard **Markers** (`3, 5, 7, 9, 12`).
   - Display accidentals as **Sharps (`♯`)**, **Flats (`♭`)**, or **Both (`♯/♭`)**.
   - Include or exclude **Open Strings (`0`)**.
 
@@ -28,6 +32,7 @@ An interactive, zero-dependency web application for mastering the notes across a
 | `Space` | Learn Mode | Start / Pause momentary flash loop |
 | `→` (Right Arrow) | Learn Mode | Step to next random note |
 | `Space` / `Enter` / `→` | Test Mode | Advance to next question after answering |
+| `M` | Any Mode | Start / Stop metronome |
 
 ## Running Locally
 
@@ -44,5 +49,5 @@ Then open `http://127.0.0.1:8000` in your browser.
 - `index.html` — Semantic application layout, fretboard stage, and Learn/Test decks
 - `styles.css` — Studio dark theme, responsive 6-string fretboard rendering, and detent sliders
 - `theory.js` — Standard tuning pitch/frequency calculations, enharmonic formatting, and non-repeating shuffled decks
-- `audio.js` — Web Audio API plucked guitar string synthesizer and feedback cues
-- `app.js` — Fretboard state renderer, Learn Mode flash timer engine, and Test Mode quiz logic
+- `audio.js` — Web Audio API plucked guitar string synthesizer, metronome click synthesis, and feedback cues
+- `app.js` — Fretboard state renderer, Web Audio metronome scheduler, Learn Mode flash timer engine, and Test Mode quiz logic

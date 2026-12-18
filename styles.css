@@ -179,6 +179,7 @@ input {
 .topbar-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -206,6 +207,235 @@ input {
   border-color: rgba(245, 158, 11, 0.45);
   background: rgba(245, 158, 11, 0.12);
   color: var(--accent-amber-bright);
+}
+
+.metro-utility-btn.is-running {
+  border-color: rgba(16, 185, 129, 0.52);
+  background: rgba(16, 185, 129, 0.14);
+  color: #d1fae5;
+}
+
+.metro-top-led {
+  display: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.38);
+  flex-shrink: 0;
+  transition: transform 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease;
+}
+
+.metro-utility-btn.is-running .metro-top-led {
+  display: inline-block;
+}
+
+.metro-top-led.pulse-strong {
+  background: var(--accent-amber-bright);
+  box-shadow: 0 0 8px var(--accent-amber);
+  transform: scale(1.32);
+}
+
+.metro-top-led.pulse-medium {
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px var(--accent-cyan);
+  transform: scale(1.24);
+}
+
+.metro-top-led.pulse-normal {
+  background: #34d399;
+  box-shadow: 0 0 8px var(--accent-emerald);
+  transform: scale(1.2);
+}
+
+/* ================= METRONOME COMPANION STRIP ================= */
+.metronome-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 18px;
+  padding: 12px 18px;
+  background: linear-gradient(180deg, rgba(24, 31, 46, 0.92) 0%, var(--bg-surface) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.24);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.metro-transport-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.metro-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  min-width: 112px;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid #34d399;
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  color: #052e16;
+  font-size: 0.88rem;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.26);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.metro-play-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.36);
+}
+
+.metro-play-btn.running {
+  background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+  box-shadow: none;
+}
+
+.metro-play-btn.running .key-hint {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.metro-beat-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+@keyframes metroBeatPop {
+  0%   { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+.metro-beat-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0c1018;
+  border: 1.5px solid var(--border-strong);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  user-select: none;
+  transition: background-color 0.08s ease, border-color 0.08s ease, color 0.08s ease, box-shadow 0.08s ease;
+}
+
+.metro-beat-dot.is-downbeat {
+  border-color: rgba(245, 158, 11, 0.48);
+  color: var(--accent-amber-bright);
+}
+
+.metro-beat-dot.is-secondary-accent {
+  border-color: rgba(56, 189, 248, 0.42);
+  color: #bae6fd;
+}
+
+.metro-beat-dot.active {
+  animation: metroBeatPop 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.metro-beat-dot.active.accent-strong {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  border-color: #fef3c7;
+  color: #0f131a;
+  box-shadow: 0 0 16px var(--accent-amber-glow);
+}
+
+.metro-beat-dot.active.accent-medium {
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  border-color: #e0f2fe;
+  color: #082f49;
+  box-shadow: 0 0 15px var(--accent-cyan-glow);
+}
+
+.metro-beat-dot.active.accent-normal {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  border-color: #d1fae5;
+  color: #052e16;
+  box-shadow: 0 0 14px var(--accent-emerald-glow);
+}
+
+.metro-tempo-group {
+  flex: 1 1 300px;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.metro-tempo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.metro-bpm-pill {
+  font-variant-numeric: tabular-nums;
+}
+
+.metro-tempo-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.metro-step-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.13s ease;
+}
+
+.metro-step-btn:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--accent-amber);
+}
+
+.metro-step-btn:active {
+  transform: scale(0.95);
+}
+
+.metro-range-input {
+  flex: 1 1 auto;
+  min-width: 90px;
+}
+
+.metro-tap-btn {
+  flex-shrink: 0;
+  min-width: 58px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.metro-tap-btn.tapping {
+  border-color: var(--accent-cyan);
+  background: rgba(56, 189, 248, 0.18);
+  color: #e0f2fe;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
 }
 
 .utility-btn:disabled {
@@ -1678,6 +1908,7 @@ input {
   }
 
   .topbar,
+  .metronome-strip,
   .control-strip,
   .fretboard-stage,
   .mode-deck {
@@ -1714,8 +1945,50 @@ input {
   .topbar-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
+  }
+
+  /* Metronome Strip */
+  .metronome-strip {
+    gap: 12px;
+  }
+
+  .metro-transport-group {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .metro-play-btn {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .metro-beat-dots {
+    gap: 5px;
+  }
+
+  .metro-beat-dot {
+    width: 30px;
+    height: 30px;
+    font-size: 0.74rem;
+  }
+
+  .metro-tempo-group {
+    width: 100%;
+    min-width: 0;
+    flex-basis: 100%;
+  }
+
+  .metro-step-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .metro-tap-btn {
+    min-height: 38px;
+    padding: 7px 13px;
   }
 
   .utility-btn {

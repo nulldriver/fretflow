@@ -27,6 +27,41 @@ const THINK_MIN_MS = 400;
 
 const SLIDER_SNAP_RADIUS_T = 26;
 
+const METRO_MIN_BPM = 40;
+const METRO_MAX_BPM = 240;
+const METRO_DEFAULT_BPM = 100;
+const METRO_LOOKAHEAD_MS = 25;
+const METRO_SCHEDULE_AHEAD_SEC = 0.1;
+const METRO_TAP_RESET_MS = 2200;
+const METRO_MAX_TAP_SAMPLES = 5;
+
+const TIME_SIGNATURES = {
+  '2/4': { beats: 2 },
+  '3/4': { beats: 3 },
+  '4/4': { beats: 4 },
+  '6/8': { beats: 6 },
+};
+
+function clampBpm(bpm) {
+  return Math.min(METRO_MAX_BPM, Math.max(METRO_MIN_BPM, Math.round(bpm)));
+}
+
+function getTempoMarking(bpm) {
+  if (bpm < 60) return 'Largo';
+  if (bpm < 76) return 'Adagio';
+  if (bpm < 96) return 'Andante';
+  if (bpm < 120) return 'Moderato';
+  if (bpm < 156) return 'Allegro';
+  if (bpm < 176) return 'Vivace';
+  return 'Presto';
+}
+
+function getBeatAccentLevel(beatIndex, timeSignature) {
+  if (beatIndex === 0) return 'strong';
+  if (timeSignature === '6/8' && beatIndex === 3) return 'medium';
+  return 'normal';
+}
+
 function msToLogSliderT(ms, maxMs, minMs) {
   const clamped = Math.min(maxMs, Math.max(minMs, ms));
   const ratio = Math.log(clamped / maxMs) / Math.log(minMs / maxMs);
@@ -112,6 +147,26 @@ const state = {
       bestStreak: 0,
     },
   },
+
+  // Global metronome state
+  metronome: {
+    panelOpen: false,
+    isRunning: false,
+    bpm: METRO_DEFAULT_BPM,
+    timeSignature: '4/4', // '2/4' | '3/4' | '4/4' | '6/8'
+    clockSource: null,
+    activeBeatIndex: -1,
+    nextBeatIndex: 0,
+    nextBeatTime: 0,
+    lastScheduledBeatTime: null,
+    schedulerTimerId: null,
+    rafId: null,
+    ledClearTimerId: null,
+    visualQueue: [],
+    tapTimestamps: [],
+    tapResetTimerId: null,
+    tapFlashTimerId: null,
+  },
 };
 
 // DOM registry for fretboard elements: cellMap[`${stringNum}:${fret}`] -> { cell, puck }
@@ -125,6 +180,9 @@ const dom = {};
 function cacheDom() {
   dom.tabLearn = document.getElementById('tab-learn');
   dom.tabTest = document.getElementById('tab-test');
+  dom.btnMetronome = document.getElementById('btn-metronome');
+  dom.metroTopLed = document.getElementById('metro-top-led');
+  dom.metroTopLabel = document.getElementById('metro-top-label');
   dom.btnPeek = document.getElementById('btn-peek');
   dom.peekLabel = document.getElementById('peek-label');
   dom.btnSound = document.getElementById('btn-sound');
@@ -133,6 +191,19 @@ function cacheDom() {
   dom.welcomeDialog = document.getElementById('welcome-dialog');
   dom.btnFeedback = document.getElementById('btn-feedback');
   dom.feedbackDialog = document.getElementById('feedback-dialog');
+
+  // Metronome companion bar
+  dom.metronomePanel = document.getElementById('metronome-panel');
+  dom.btnMetroToggle = document.getElementById('btn-metro-toggle');
+  dom.metroToggleIcon = document.getElementById('metro-toggle-icon');
+  dom.metroToggleText = document.getElementById('metro-toggle-text');
+  dom.metroBeatDots = document.getElementById('metro-beat-dots');
+  dom.metroBpmReadout = document.getElementById('metro-bpm-readout');
+  dom.btnBpmDown = document.getElementById('btn-bpm-down');
+  dom.btnBpmUp = document.getElementById('btn-bpm-up');
+  dom.metroBpmSlider = document.getElementById('metro-bpm-slider');
+  dom.btnTapTempo = document.getElementById('btn-tap-tempo');
+  dom.metroTimeSigGroup = document.getElementById('metro-timesig-group');
 
   dom.stringSelector = document.getElementById('string-selector');
   dom.noteFilterGroup = document.getElementById('note-filter-group');
@@ -251,6 +322,15 @@ function loadSavedState() {
     if (typeof saved.bestStreak === 'number') {
       state.test.stats.bestStreak = saved.bestStreak;
     }
+    if (typeof saved.metroBpm === 'number' && Number.isFinite(saved.metroBpm)) {
+      state.metronome.bpm = clampBpm(saved.metroBpm);
+    }
+    if (typeof saved.metroTimeSig === 'string' && saved.metroTimeSig in TIME_SIGNATURES) {
+      state.metronome.timeSignature = saved.metroTimeSig;
+    }
+    if (typeof saved.metroPanelOpen === 'boolean') {
+      state.metronome.panelOpen = saved.metroPanelOpen;
+    }
     // Preferences saved before the welcome dialog indicate a returning user.
     state.hasSeenWelcome = saved.hasSeenWelcome !== false;
   } catch {
@@ -273,6 +353,9 @@ function saveState() {
         mysteryDurationMs: state.learn.mysteryDurationMs,
         quizType: state.test.quizType,
         bestStreak: state.test.stats.bestStreak,
+        metroBpm: state.metronome.bpm,
+        metroTimeSig: state.metronome.timeSignature,
+        metroPanelOpen: state.metronome.panelOpen,
         hasSeenWelcome: state.hasSeenWelcome,
       })
     );
@@ -684,6 +767,9 @@ function updateControlStates() {
   updateSpeedSliderUI();
   updateThinkSliderUI();
 
+  // Metronome companion controls
+  updateMetronomeUI();
+
   // Quiz type buttons
   for (const btn of dom.quizTypeGroup.querySelectorAll('.seg-btn')) {
     btn.classList.toggle('active', btn.dataset.qtype === state.test.quizType);
@@ -849,6 +935,294 @@ function renderFretboardState() {
       }
     }
   }
+}
+
+/* ================= METRONOME ENGINE ================= */
+
+function buildMetronomeBeatDots() {
+  const { beats } = TIME_SIGNATURES[state.metronome.timeSignature] || TIME_SIGNATURES['4/4'];
+  dom.metroBeatDots.innerHTML = '';
+
+  for (let i = 0; i < beats; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'metro-beat-dot';
+    if (i === 0) {
+      dot.classList.add('is-downbeat');
+    } else if (state.metronome.timeSignature === '6/8' && i === 3) {
+      dot.classList.add('is-secondary-accent');
+    }
+    dot.dataset.beat = String(i);
+    dot.textContent = String(i + 1);
+    dom.metroBeatDots.appendChild(dot);
+  }
+}
+
+function clearMetronomeVisualBeats() {
+  state.metronome.activeBeatIndex = -1;
+  for (const dot of dom.metroBeatDots.querySelectorAll('.metro-beat-dot')) {
+    dot.classList.remove('active', 'accent-strong', 'accent-medium', 'accent-normal');
+  }
+  if (state.metronome.ledClearTimerId) {
+    clearTimeout(state.metronome.ledClearTimerId);
+    state.metronome.ledClearTimerId = null;
+  }
+  dom.metroTopLed.classList.remove('pulse-strong', 'pulse-medium', 'pulse-normal');
+}
+
+function activateMetronomeVisualBeat(beatIndex, accentLevel) {
+  state.metronome.activeBeatIndex = beatIndex;
+  const dots = dom.metroBeatDots.querySelectorAll('.metro-beat-dot');
+  dots.forEach((dot, idx) => {
+    dot.classList.remove('active', 'accent-strong', 'accent-medium', 'accent-normal');
+    if (idx === beatIndex) {
+      void dot.offsetWidth;
+      dot.classList.add('active', `accent-${accentLevel}`);
+    }
+  });
+
+  if (state.metronome.ledClearTimerId) {
+    clearTimeout(state.metronome.ledClearTimerId);
+  }
+  dom.metroTopLed.classList.remove('pulse-strong', 'pulse-medium', 'pulse-normal');
+  void dom.metroTopLed.offsetWidth;
+  dom.metroTopLed.classList.add(`pulse-${accentLevel}`);
+
+  const pulseMs = Math.max(70, Math.min(170, Math.round((60000 / state.metronome.bpm) * 0.45)));
+  state.metronome.ledClearTimerId = setTimeout(() => {
+    dom.metroTopLed.classList.remove('pulse-strong', 'pulse-medium', 'pulse-normal');
+    state.metronome.ledClearTimerId = null;
+  }, pulseMs);
+}
+
+function updateMetronomeUI() {
+  const { panelOpen, isRunning, bpm, timeSignature } = state.metronome;
+
+  dom.btnMetronome.classList.toggle('active', panelOpen);
+  dom.btnMetronome.classList.toggle('is-running', isRunning);
+  dom.btnMetronome.setAttribute('aria-expanded', String(panelOpen));
+  dom.metroTopLabel.textContent = isRunning ? `${bpm} BPM` : 'Metronome';
+
+  dom.metronomePanel.classList.toggle('hidden', !panelOpen);
+
+  dom.btnMetroToggle.classList.toggle('running', isRunning);
+  dom.btnMetroToggle.setAttribute('aria-pressed', String(isRunning));
+  dom.metroToggleIcon.textContent = isRunning ? '■' : '▶';
+  dom.metroToggleText.textContent = isRunning ? 'Stop' : 'Start';
+
+  const pct = ((bpm - METRO_MIN_BPM) / (METRO_MAX_BPM - METRO_MIN_BPM)) * 100;
+  dom.metroBpmSlider.value = String(bpm);
+  dom.metroBpmSlider.style.setProperty('--fill-pct', `${pct.toFixed(2)}%`);
+  dom.metroBpmReadout.textContent = `${bpm} BPM · ${getTempoMarking(bpm)}`;
+
+  dom.btnBpmDown.disabled = bpm <= METRO_MIN_BPM;
+  dom.btnBpmUp.disabled = bpm >= METRO_MAX_BPM;
+
+  for (const btn of dom.metroTimeSigGroup.querySelectorAll('.seg-btn')) {
+    const active = btn.dataset.timesig === timeSignature;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+}
+
+function getMetronomeClock() {
+  const ctx = guitarAudio.ensureClockContext();
+  if (ctx && ctx.state === 'running') {
+    return { source: 'audio', now: ctx.currentTime };
+  }
+  return { source: 'perf', now: performance.now() / 1000 };
+}
+
+function metronomeSchedulerTick() {
+  const m = state.metronome;
+  if (!m.isRunning) return;
+
+  const { source, now } = getMetronomeClock();
+
+  // Smoothly rebase timestamps if AudioContext finishes resuming after initial click
+  if (m.clockSource && m.clockSource !== source) {
+    const prevNow =
+      m.clockSource === 'perf' ? performance.now() / 1000 : (guitarAudio.ctx?.currentTime ?? now);
+    const remaining = Math.max(0.01, m.nextBeatTime - prevNow);
+    const offset = now - prevNow;
+    m.nextBeatTime = now + remaining;
+    if (m.lastScheduledBeatTime !== null) {
+      m.lastScheduledBeatTime += offset;
+    }
+    for (const item of m.visualQueue) {
+      item.time += offset;
+    }
+  }
+  m.clockSource = source;
+
+  // Guard against firing a burst of backlog clicks when returning from a backgrounded tab
+  if (m.nextBeatTime < now - 0.2) {
+    m.nextBeatTime = now + 0.02;
+    m.visualQueue.length = 0;
+  }
+
+  const { beats } = TIME_SIGNATURES[m.timeSignature] || TIME_SIGNATURES['4/4'];
+
+  while (m.nextBeatTime < now + METRO_SCHEDULE_AHEAD_SEC) {
+    const beatIndex = m.nextBeatIndex % beats;
+    const accentLevel = getBeatAccentLevel(beatIndex, m.timeSignature);
+
+    if (source === 'audio') {
+      guitarAudio.scheduleMetronomeClick(m.nextBeatTime, accentLevel);
+    } else if (guitarAudio.ctx) {
+      const audioWhen = guitarAudio.ctx.currentTime + Math.max(0, m.nextBeatTime - now);
+      guitarAudio.scheduleMetronomeClick(audioWhen, accentLevel);
+    }
+
+    m.visualQueue.push({
+      beatIndex,
+      accentLevel,
+      time: m.nextBeatTime,
+    });
+
+    m.lastScheduledBeatTime = m.nextBeatTime;
+    m.nextBeatTime += 60 / m.bpm;
+    m.nextBeatIndex = (beatIndex + 1) % beats;
+  }
+}
+
+function metronomeVisualLoop() {
+  const m = state.metronome;
+  if (!m.isRunning) return;
+
+  const { now } = getMetronomeClock();
+  let triggered = null;
+  while (m.visualQueue.length > 0 && m.visualQueue[0].time <= now + 0.012) {
+    triggered = m.visualQueue.shift();
+  }
+  if (triggered) {
+    activateMetronomeVisualBeat(triggered.beatIndex, triggered.accentLevel);
+  }
+
+  m.rafId = requestAnimationFrame(metronomeVisualLoop);
+}
+
+function startMetronome() {
+  const m = state.metronome;
+  if (m.isRunning) return;
+
+  const { source, now } = getMetronomeClock();
+  m.isRunning = true;
+  m.clockSource = source;
+  m.nextBeatIndex = 0;
+  m.nextBeatTime = now + 0.025;
+  m.lastScheduledBeatTime = null;
+  m.visualQueue = [];
+
+  updateMetronomeUI();
+  metronomeSchedulerTick();
+  m.schedulerTimerId = setInterval(metronomeSchedulerTick, METRO_LOOKAHEAD_MS);
+  m.rafId = requestAnimationFrame(metronomeVisualLoop);
+}
+
+function stopMetronome() {
+  const m = state.metronome;
+  if (m.schedulerTimerId) {
+    clearInterval(m.schedulerTimerId);
+    m.schedulerTimerId = null;
+  }
+  if (m.rafId) {
+    cancelAnimationFrame(m.rafId);
+    m.rafId = null;
+  }
+  m.isRunning = false;
+  m.clockSource = null;
+  m.lastScheduledBeatTime = null;
+  m.visualQueue = [];
+  clearMetronomeVisualBeats();
+  updateMetronomeUI();
+}
+
+function toggleMetronomeRunning() {
+  if (state.metronome.isRunning) {
+    stopMetronome();
+  } else {
+    startMetronome();
+  }
+}
+
+function toggleMetronomePanel() {
+  state.metronome.panelOpen = !state.metronome.panelOpen;
+  saveState();
+  updateMetronomeUI();
+}
+
+function setMetronomeBpm(nextBpm, persist = true) {
+  const m = state.metronome;
+  const clamped = clampBpm(nextBpm);
+  if (clamped === m.bpm) {
+    if (persist) saveState();
+    return;
+  }
+  m.bpm = clamped;
+
+  // If the next beat has not yet entered the Web Audio lookahead window, retarget it immediately
+  if (m.isRunning && m.lastScheduledBeatTime !== null) {
+    const { now } = getMetronomeClock();
+    if (m.nextBeatTime > now + METRO_SCHEDULE_AHEAD_SEC) {
+      m.nextBeatTime = Math.max(now + 0.025, m.lastScheduledBeatTime + 60 / clamped);
+      metronomeSchedulerTick();
+    }
+  }
+
+  updateMetronomeUI();
+  if (persist) saveState();
+}
+
+function setMetronomeTimeSignature(timeSig) {
+  if (!(timeSig in TIME_SIGNATURES) || state.metronome.timeSignature === timeSig) return;
+  state.metronome.timeSignature = timeSig;
+  state.metronome.nextBeatIndex = 0;
+  buildMetronomeBeatDots();
+  if (!state.metronome.isRunning) {
+    clearMetronomeVisualBeats();
+  }
+  saveState();
+  updateMetronomeUI();
+}
+
+function handleTapTempo() {
+  const m = state.metronome;
+  const nowMs = performance.now();
+
+  if (
+    m.tapTimestamps.length > 0 &&
+    nowMs - m.tapTimestamps[m.tapTimestamps.length - 1] > METRO_TAP_RESET_MS
+  ) {
+    m.tapTimestamps = [];
+  }
+
+  m.tapTimestamps.push(nowMs);
+  if (m.tapTimestamps.length > METRO_MAX_TAP_SAMPLES) {
+    m.tapTimestamps.shift();
+  }
+
+  if (m.tapFlashTimerId) clearTimeout(m.tapFlashTimerId);
+  dom.btnTapTempo.classList.add('tapping');
+  m.tapFlashTimerId = setTimeout(() => {
+    dom.btnTapTempo.classList.remove('tapping');
+    m.tapFlashTimerId = null;
+  }, 200);
+
+  if (m.tapTimestamps.length >= 2) {
+    const spanMs = m.tapTimestamps[m.tapTimestamps.length - 1] - m.tapTimestamps[0];
+    const avgIntervalMs = spanMs / (m.tapTimestamps.length - 1);
+    dom.btnTapTempo.textContent = 'Tap';
+    setMetronomeBpm(60000 / avgIntervalMs, true);
+  } else {
+    dom.btnTapTempo.textContent = 'Tap…';
+  }
+
+  if (m.tapResetTimerId) clearTimeout(m.tapResetTimerId);
+  m.tapResetTimerId = setTimeout(() => {
+    m.tapTimestamps = [];
+    dom.btnTapTempo.textContent = 'Tap';
+    m.tapResetTimerId = null;
+  }, METRO_TAP_RESET_MS);
 }
 
 /* ================= LEARN MODE ENGINE ================= */
@@ -1283,6 +1657,81 @@ function bindEvents() {
   dom.tabLearn.addEventListener('click', () => setMode('learn'));
   dom.tabTest.addEventListener('click', () => setMode('test'));
 
+  // Metronome controls
+  dom.btnMetronome.addEventListener('click', toggleMetronomePanel);
+  dom.btnMetroToggle.addEventListener('click', toggleMetronomeRunning);
+  dom.btnTapTempo.addEventListener('click', handleTapTempo);
+
+  dom.metroBpmSlider.addEventListener('input', () => {
+    setMetronomeBpm(Number(dom.metroBpmSlider.value), false);
+  });
+  dom.metroBpmSlider.addEventListener('change', () => {
+    saveState();
+  });
+
+  function bindBpmStepper(btnEl, direction) {
+    let holdDelayId = null;
+    let holdIntervalId = null;
+    let handledByPointer = false;
+
+    const clearHold = (shouldSave) => {
+      const wasHolding = Boolean(holdDelayId || holdIntervalId);
+      if (holdDelayId) {
+        clearTimeout(holdDelayId);
+        holdDelayId = null;
+      }
+      if (holdIntervalId) {
+        clearInterval(holdIntervalId);
+        holdIntervalId = null;
+      }
+      if (shouldSave && wasHolding) {
+        saveState();
+      }
+    };
+
+    btnEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || btnEl.disabled) return;
+      handledByPointer = true;
+      const step = direction * (e.shiftKey ? 5 : 1);
+      setMetronomeBpm(state.metronome.bpm + step, false);
+
+      clearHold(false);
+      holdDelayId = setTimeout(() => {
+        holdDelayId = null;
+        holdIntervalId = setInterval(() => {
+          if (btnEl.disabled) {
+            clearHold(true);
+            return;
+          }
+          setMetronomeBpm(state.metronome.bpm + step, false);
+        }, 70);
+      }, 360);
+    });
+
+    for (const evt of ['pointerup', 'pointercancel', 'pointerleave']) {
+      btnEl.addEventListener(evt, () => clearHold(true));
+    }
+
+    btnEl.addEventListener('click', (e) => {
+      if (handledByPointer) {
+        handledByPointer = false;
+        saveState();
+        return;
+      }
+      const step = direction * (e.shiftKey ? 5 : 1);
+      setMetronomeBpm(state.metronome.bpm + step, true);
+    });
+  }
+
+  bindBpmStepper(dom.btnBpmDown, -1);
+  bindBpmStepper(dom.btnBpmUp, 1);
+
+  dom.metroTimeSigGroup.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    setMetronomeTimeSignature(btn.dataset.timesig);
+  });
+
   // Peek notes
   dom.btnPeek.addEventListener('click', () => {
     if (state.mode !== 'learn') return;
@@ -1457,9 +1906,18 @@ function bindEvents() {
     const activeElement = document.activeElement;
     const tag = activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
+      e.preventDefault();
+      toggleMetronomeRunning();
+      return;
+    }
+
     if (
       (e.code === 'Space' || e.code === 'Enter') &&
-      activeElement?.matches('.string-pill, .string-badge-btn, [aria-haspopup="dialog"]')
+      activeElement?.matches(
+        '.string-pill, .string-badge-btn, [aria-haspopup="dialog"], #btn-metronome, #metronome-panel button'
+      )
     ) return;
 
     if (state.mode === 'learn') {
@@ -1491,6 +1949,7 @@ function init() {
   buildFretboard();
   buildAnswerPads();
   buildSpeedSliderDetents();
+  buildMetronomeBeatDots();
   rebuildDecks();
   bindEvents();
   updateStatsUI();

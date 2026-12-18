@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="FretFlow — Interactive 6-string guitar fretboard note trainer up to the 12th fret with momentary random flash drills, Web Audio guitar synthesis, and bidirectional note/fret quizzes." />
+  <meta name="description" content="FretFlow — Interactive 6-string guitar fretboard note trainer up to the 12th fret with momentary random flash drills, Web Audio guitar synthesis, built-in metronome, and bidirectional note/fret quizzes." />
   <title>FretFlow — Guitar Fretboard Note Trainer (Up to 12th Fret)</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='6' fill='%23121722'/%3E%3Crect x='3' y='6' width='22' height='16' rx='3' stroke='%23fbbf24' stroke-width='1.8' fill='none'/%3E%3Cline x1='9' y1='6' x2='9' y2='22' stroke='%23fbbf24' stroke-width='2'/%3E%3Ccircle cx='17' cy='17' r='2.8' fill='%23f59e0b'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
@@ -43,6 +43,23 @@
       </nav>
 
       <div class="topbar-actions">
+        <button
+          id="btn-metronome"
+          class="utility-btn metro-utility-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="metronome-panel"
+          title="Toggle metronome controls (press M to start or stop)"
+        >
+          <span id="metro-top-led" class="metro-top-led" aria-hidden="true"></span>
+          <svg viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
+            <path d="M5.8 16.5L8.2 3.8H11.8L14.2 16.5H5.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <line x1="10" y1="14" x2="15.2" y2="6.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="13.8" cy="8.3" r="1.3" fill="currentColor"/>
+          </svg>
+          <span id="metro-top-label">Metronome</span>
+        </button>
+
         <button id="btn-peek" class="utility-btn" type="button" title="Toggle reference view of all notes on the selected strings">
           <svg viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
             <path d="M2.2 10C3.8 6.3 6.7 4.5 10 4.5C13.3 4.5 16.2 6.3 17.8 10C16.2 13.7 13.3 15.5 10 15.5C6.7 15.5 3.8 13.7 2.2 10Z" stroke="currentColor" stroke-width="1.6"/>
@@ -51,7 +68,7 @@
           <span id="peek-label">Peek Notes</span>
         </button>
 
-        <button id="btn-sound" class="utility-btn active" type="button" aria-pressed="true" title="Toggle guitar note audio">
+        <button id="btn-sound" class="utility-btn active" type="button" aria-pressed="true" title="Toggle app audio">
           <svg id="icon-sound-on" viewBox="0 0 20 20" fill="none" class="icon-sm" aria-hidden="true">
             <path d="M9.5 4.5L5.8 7.5H3.2V12.5H5.8L9.5 15.5V4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
             <path d="M12.8 7.3C13.7 8.1 14.2 9 14.2 10C14.2 11 13.7 11.9 12.8 12.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -65,6 +82,59 @@
         </button>
       </div>
     </header>
+
+    <!-- Global Metronome Companion Bar -->
+    <section id="metronome-panel" class="metronome-strip hidden" aria-label="Metronome Controls">
+      <div class="metro-transport-group">
+        <button id="btn-metro-toggle" class="metro-play-btn" type="button" aria-pressed="false">
+          <span id="metro-toggle-icon" aria-hidden="true">▶</span>
+          <span id="metro-toggle-text">Start</span>
+          <kbd class="key-hint">M</kbd>
+        </button>
+
+        <div id="metro-beat-dots" class="metro-beat-dots" role="group" aria-label="Beat Indicator">
+          <!-- Populated dynamically for active time signature -->
+        </div>
+      </div>
+
+      <div class="control-divider" aria-hidden="true"></div>
+
+      <div class="metro-tempo-group">
+        <div class="metro-tempo-header">
+          <label for="metro-bpm-slider" class="control-label">Tempo</label>
+          <output id="metro-bpm-readout" for="metro-bpm-slider" class="speed-readout-pill metro-bpm-pill">100 BPM · Moderato</output>
+        </div>
+        <div class="metro-tempo-controls">
+          <button id="btn-bpm-down" class="metro-step-btn" type="button" aria-label="Decrease BPM" title="Decrease BPM (Shift+Click for -5)">−</button>
+          <input
+            id="metro-bpm-slider"
+            class="speed-range-input metro-range-input"
+            type="range"
+            min="40"
+            max="240"
+            step="1"
+            value="100"
+            aria-label="Metronome tempo from 40 to 240 BPM"
+          />
+          <button id="btn-bpm-up" class="metro-step-btn" type="button" aria-label="Increase BPM" title="Increase BPM (Shift+Click for +5)">+</button>
+          <button id="btn-tap-tempo" class="secondary-btn compact metro-tap-btn" type="button" title="Tap repeatedly in rhythm to set tempo">
+            Tap
+          </button>
+        </div>
+      </div>
+
+      <div class="control-divider" aria-hidden="true"></div>
+
+      <div class="control-group metro-timesig-group-wrap">
+        <span class="control-label">Time Signature</span>
+        <div class="segmented-mini" id="metro-timesig-group" role="group" aria-label="Time Signature">
+          <button type="button" class="seg-btn" data-timesig="2/4">2/4</button>
+          <button type="button" class="seg-btn" data-timesig="3/4">3/4</button>
+          <button type="button" class="seg-btn active" data-timesig="4/4">4/4</button>
+          <button type="button" class="seg-btn" data-timesig="6/8">6/8</button>
+        </div>
+      </div>
+    </section>
 
     <!-- String Selector & Filter Controls -->
     <section class="control-strip" aria-label="String Selection and Note Filters">
@@ -336,6 +406,7 @@
       <li><strong>Choose your strings.</strong> Use Focus Strings to practice one string, several, or all six.</li>
       <li><strong>Learn Mode:</strong> Press Start Flash and try to name each highlighted note before it’s revealed. Use Peek Notes to see the note names on your selected strings.</li>
       <li><strong>Test Mode:</strong> Name the note at a highlighted fret, find the fret for a given note, or mix both question types.</li>
+      <li><strong>Metronome:</strong> Open Metronome in the top bar (or press <strong>M</strong>) to keep time alongside any mode.</li>
     </ul>
     <form method="dialog">
       <button class="primary-btn" type="submit" autofocus>Got it</button>
