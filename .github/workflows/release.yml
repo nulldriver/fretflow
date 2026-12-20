@@ -1,0 +1,112 @@
+name: Create GitHub Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release (e.g., v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # Required because this repository uses Git's SHA-256 object format
+      GIT_DEFAULT_HASH: sha256
+    steps:
+      - name: Resolve release metadata
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          VERSION="${TAG#v}"
+          PRERELEASE="false"
+          if [[ "$TAG" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout tagged commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Extract release notes from CHANGELOG.md
+        id: notes
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+
+          version = os.environ["VERSION"]
+          changelog = pathlib.Path("CHANGELOG.md")
+          notes = ""
+
+          if changelog.exists():
+              lines = changelog.read_text(encoding="utf-8").splitlines()
+              header_re = re.compile(rf"^## \[{re.escape(version)}\](?:\s|$)")
+              next_section_re = re.compile(r"^## \[")
+              link_def_re = re.compile(r"^\[[^\]]+\]:\s+https?://")
+
+              in_section = False
+              collected = []
+              for line in lines:
+                  if not in_section:
+                      if header_re.match(line):
+                          in_section = True
+                      continue
+                  if next_section_re.match(line) or link_def_re.match(line):
+                      break
+                  collected.append(line)
+
+              notes = "\n".join(collected).strip()
+
+          out_path = pathlib.Path("release_notes.md")
+          if notes:
+              out_path.write_text(notes + "\n", encoding="utf-8")
+              has_notes = "true"
+          else:
+              has_notes = "false"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"has_notes={has_notes}\n")
+          PY
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+          HAS_NOTES: ${{ steps.notes.outputs.has_notes }}
+        run: |
+          ARGS=()
+          if [ "$PRERELEASE" = "true" ]; then
+            ARGS+=(--prerelease)
+          fi
+          if [ "$HAS_NOTES" = "true" ]; then
+            ARGS+=(--notes-file release_notes.md)
+          else
+            ARGS+=(--generate-notes)
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" "${ARGS[@]}"
+          else
+            gh release create "$TAG" --title "$TAG" "${ARGS[@]}"
+          fi
