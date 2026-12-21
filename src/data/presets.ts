@@ -22,10 +22,30 @@ export interface AppTabItem {
 }
 
 export const APP_TABS: readonly AppTabItem[] = [
-  { id: 'learn', label: 'Learn', dotClass: 'bg-amber shadow-[0_0_8px_var(--color-amber)]', brandTag: 'Frets 0–12' },
-  { id: 'test', label: 'Test', dotClass: 'bg-cyan shadow-[0_0_8px_var(--color-cyan)]', brandTag: 'Frets 0–12' },
-  { id: 'tuner', label: 'Tuner', dotClass: 'bg-cyan shadow-[0_0_8px_var(--color-cyan)]', brandTag: 'Guitar Tuner' },
-  { id: 'metronome', label: 'Metronome', dotClass: 'bg-emerald shadow-[0_0_8px_var(--color-emerald)]', brandTag: 'Metronome' },
+  {
+    id: 'learn',
+    label: 'Learn',
+    dotClass: 'bg-amber shadow-[0_0_8px_var(--color-amber)]',
+    brandTag: 'Frets 0–12',
+  },
+  {
+    id: 'test',
+    label: 'Test',
+    dotClass: 'bg-cyan shadow-[0_0_8px_var(--color-cyan)]',
+    brandTag: 'Frets 0–12',
+  },
+  {
+    id: 'tuner',
+    label: 'Tuner',
+    dotClass: 'bg-cyan shadow-[0_0_8px_var(--color-cyan)]',
+    brandTag: 'Guitar Tuner',
+  },
+  {
+    id: 'metronome',
+    label: 'Metronome',
+    dotClass: 'bg-emerald shadow-[0_0_8px_var(--color-emerald)]',
+    brandTag: 'Metronome',
+  },
 ];
 
 export interface DurationPreset {
@@ -49,14 +69,20 @@ export const RECALL_DELAY_PRESETS: readonly DurationPreset[] = [
   { shortLabel: '4s', ms: 4000, readout: '4.0s' },
 ];
 
-export const NOTE_FILTER_OPTIONS: readonly { readonly value: NoteFilter; readonly label: string }[] = [
+export const NOTE_FILTER_OPTIONS: readonly {
+  readonly value: NoteFilter;
+  readonly label: string;
+}[] = [
   { value: 'all', label: 'All 12' },
   { value: 'naturals', label: 'Naturals' },
   { value: 'accidentals', label: '♯ / ♭' },
   { value: 'markers', label: 'Markers' },
 ];
 
-export const ACCIDENTAL_OPTIONS: readonly { readonly value: AccidentalStyle; readonly label: string }[] = [
+export const ACCIDENTAL_OPTIONS: readonly {
+  readonly value: AccidentalStyle;
+  readonly label: string;
+}[] = [
   { value: 'sharp', label: '♯' },
   { value: 'flat', label: '♭' },
 ];
@@ -67,10 +93,11 @@ export const QUIZ_TYPE_OPTIONS: readonly { readonly value: QuizType; readonly la
   { value: 'note-to-fret', label: 'Note → Fret' },
 ];
 
-export const TUNER_MODE_OPTIONS: readonly { readonly value: TunerMode; readonly label: string }[] = [
-  { value: 'guitar', label: 'Guitar Strings' },
-  { value: 'chromatic', label: 'Chromatic' },
-];
+export const TUNER_MODE_OPTIONS: readonly { readonly value: TunerMode; readonly label: string }[] =
+  [
+    { value: 'guitar', label: 'Guitar Strings' },
+    { value: 'chromatic', label: 'Chromatic' },
+  ];
 
 function makeTarget(stringNumber: number, shortName: string, midi: number): TunerStringTarget {
   const pc = ((midi % 12) + 12) % 12;
@@ -165,16 +192,18 @@ export interface ChromaticReferenceNote {
   readonly freq: number;
 }
 
-export const CHROMATIC_REFERENCE_NOTES: readonly ChromaticReferenceNote[] = PITCH_CLASSES.map((p) => {
-  const midi = 60 + p.pc;
-  return {
-    pc: p.pc,
-    sharp: p.sharp,
-    flat: p.flat,
-    midi,
-    freq: midiToFreq(midi),
-  };
-});
+export const CHROMATIC_REFERENCE_NOTES: readonly ChromaticReferenceNote[] = PITCH_CLASSES.map(
+  (p) => {
+    const midi = 60 + p.pc;
+    return {
+      pc: p.pc,
+      sharp: p.sharp,
+      flat: p.flat,
+      midi,
+      freq: midiToFreq(midi),
+    };
+  },
+);
 
 export interface TimeSignatureOption {
   readonly id: TimeSignatureId;
@@ -195,7 +224,10 @@ export const TIME_SIGNATURE_MAP: Readonly<Record<TimeSignatureId, TimeSignatureO
   '2/4': TIME_SIGNATURES[3],
 };
 
-export const SUBDIVISION_OPTIONS: readonly { readonly value: SubdivisionValue; readonly label: string }[] = [
+export const SUBDIVISION_OPTIONS: readonly {
+  readonly value: SubdivisionValue;
+  readonly label: string;
+}[] = [
   { value: 1, label: 'Quarter' },
   { value: 2, label: 'Eighth' },
   { value: 3, label: 'Triplet' },

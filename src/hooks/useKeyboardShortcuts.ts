@@ -54,7 +54,11 @@ export function useKeyboardShortcuts({
           onStepLearn();
         }
       } else if (activeView === 'test' && testAnswered) {
-        if ((e.code === 'Space' && !isButtonFocused) || e.code === 'Enter' || e.code === 'ArrowRight') {
+        if (
+          (e.code === 'Space' && !isButtonFocused) ||
+          e.code === 'Enter' ||
+          e.code === 'ArrowRight'
+        ) {
           e.preventDefault();
           onNextQuiz();
         }

@@ -82,8 +82,7 @@ function loadPrefs(): FretFlowPrefs {
         ? saved.noteFilter
         : 'all';
 
-    const accidentalStyle: AccidentalStyle =
-      saved.accidentalStyle === 'flat' ? 'flat' : 'sharp';
+    const accidentalStyle: AccidentalStyle = saved.accidentalStyle === 'flat' ? 'flat' : 'sharp';
 
     const flashAllowed = FLASH_PACE_PRESETS.map((p) => p.ms);
     const rawFlash =
@@ -122,9 +121,7 @@ function loadPrefs(): FretFlowPrefs {
         : DEFAULT_PREFS.metroBpm;
 
     const metroTimeSig: TimeSignatureId =
-      saved.metroTimeSig === '2/4' ||
-      saved.metroTimeSig === '3/4' ||
-      saved.metroTimeSig === '6/8'
+      saved.metroTimeSig === '2/4' || saved.metroTimeSig === '3/4' || saved.metroTimeSig === '6/8'
         ? saved.metroTimeSig
         : '4/4';
 
@@ -146,8 +143,7 @@ function loadPrefs(): FretFlowPrefs {
       metroBpm,
       metroTimeSig,
       metroSubdiv,
-      metroAccentBeat1:
-        typeof saved.metroAccentBeat1 === 'boolean' ? saved.metroAccentBeat1 : true,
+      metroAccentBeat1: typeof saved.metroAccentBeat1 === 'boolean' ? saved.metroAccentBeat1 : true,
     };
   } catch {
     return DEFAULT_PREFS;

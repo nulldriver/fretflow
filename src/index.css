@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -56,4 +56,4 @@
   }
 }
 
-@import "./styles/fretboard.css";
+@import './styles/fretboard.css';

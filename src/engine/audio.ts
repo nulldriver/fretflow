@@ -184,7 +184,7 @@ class GuitarAudioEngine {
 
   public scheduleMetronomeClick(
     when: number | undefined,
-    accentLevel: MetronomeAccentLevel = 'normal'
+    accentLevel: MetronomeAccentLevel = 'normal',
   ): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -252,12 +252,13 @@ class GuitarAudioEngine {
     return Boolean(this.tunerAnalyser && this.tunerStream);
   }
 
-  public async startTunerMic({
-    onEnded,
-  }: { onEnded?: () => void } = {}): Promise<{ cancelled: boolean; sampleRate?: number }> {
+  public async startTunerMic({ onEnded }: { onEnded?: () => void } = {}): Promise<{
+    cancelled: boolean;
+    sampleRate?: number;
+  }> {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
       const err: AudioContextError = new Error(
-        'Microphone input is not supported in this browser or context.'
+        'Microphone input is not supported in this browser or context.',
       );
       err.code = 'MIC_UNSUPPORTED';
       throw err;
@@ -348,7 +349,7 @@ class GuitarAudioEngine {
             onEnded();
           }
         },
-        { once: true }
+        { once: true },
       );
     }
 

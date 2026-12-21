@@ -46,10 +46,11 @@ function formatFocusBadge(selectedStrings: readonly number[]): string {
   if (selectedStrings.length === STRINGS.length) return 'Focusing: All 6 Strings';
   if (selectedStrings.length === 1) {
     const str = STRINGS.find((s) => s.number === selectedStrings[0]);
-    if (str) return `Focusing: ${ordinal(str.number)} · ${str.shortName === 'e' ? 'High e' : str.openNote === 'E' ? 'Low E' : str.openNote}`;
+    if (str)
+      return `Focusing: ${ordinal(str.number)} · ${str.shortName === 'e' ? 'High e' : str.openNote === 'E' ? 'Low E' : str.openNote}`;
   }
   const ordered = STRINGS_LOW_TO_HIGH.filter((s) => selectedStrings.includes(s.number)).map(
-    (s) => s.number
+    (s) => s.number,
   );
   return `Focusing: Strings ${ordered.join(', ')}`;
 }
@@ -125,7 +126,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
             const wrongFrets = getMatchingFretsOnString(
               q.note.stringNumber,
               q.userGuess,
-              includeOpen
+              includeOpen,
             );
             for (const wf of wrongFrets) {
               if (wf === q.note.fret) continue;
@@ -191,10 +192,10 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
       !isLearn &&
       Boolean(
         quizQuestion &&
-          !quizQuestion.answered &&
-          quizQuestion.direction === 'note-to-fret' &&
-          quizQuestion.note.stringNumber === stringNumber &&
-          fret >= minFret
+        !quizQuestion.answered &&
+        quizQuestion.direction === 'note-to-fret' &&
+        quizQuestion.note.stringNumber === stringNumber &&
+        fret >= minFret,
       );
     const clickable = canExplore || canGuessFret;
     const puck = puckMap.get(`${stringNumber}:${fret}`);
@@ -202,7 +203,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
     return (
       <div
         key={`${stringNumber}-${fret}`}
-        className={`fret-cell${isOpen ? ' open-fret-target' : ''}${clickable ? ' clickable' : ''}`}
+        className={`fret-cell${isOpen ? 'open-fret-target' : ''}${clickable ? 'clickable' : ''}`}
         role={clickable ? 'button' : undefined}
         tabIndex={clickable ? 0 : undefined}
         aria-label={`${ordinal(stringNumber)} string, ${fret === 0 ? 'open' : `fret ${fret}`}`}
@@ -216,7 +217,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
           }
         }}
       >
-        <div className={`note-puck${puck ? ` visible ${puck.variant}` : ''}`}>
+        <div className={`note-puck${puck ? `visible ${puck.variant}` : ''}`}>
           {puck ? puck.label : ''}
         </div>
       </div>
@@ -225,34 +226,34 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
 
   return (
     <section
-      className="flex flex-col gap-3.5 rounded-lg border border-white/8 bg-surface px-5 pt-4.5 pb-5 shadow-[0_12px_36px_rgba(0,0,0,0.28)] dark:border-white/8 dark:bg-surface"
+      className="bg-surface dark:bg-surface flex flex-col gap-3.5 rounded-lg border border-white/8 px-5 pt-4.5 pb-5 shadow-[0_12px_36px_rgba(0,0,0,0.28)] dark:border-white/8"
       aria-label="6-String Guitar Fretboard"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber/36 bg-amber/14 px-[11px] py-1 text-[0.78rem] font-semibold text-amber-bright dark:border-amber/36 dark:bg-amber/14 dark:text-amber-bright">
+          <span className="border-amber/36 bg-amber/14 text-amber-bright dark:border-amber/36 dark:bg-amber/14 dark:text-amber-bright inline-flex items-center gap-1.5 rounded-full border px-[11px] py-1 text-[0.78rem] font-semibold">
             {formatFocusBadge(selectedStrings)}
           </span>
-          <span className="text-[0.82rem] text-ink-secondary dark:text-ink-secondary">
+          <span className="text-ink-secondary dark:text-ink-secondary text-[0.82rem]">
             {stageHint}
           </span>
         </div>
       </div>
 
       <div className="w-full overflow-x-auto">
-        <div className="flex min-w-[720px] select-none flex-col gap-2">
+        <div className="flex min-w-[720px] flex-col gap-2 select-none">
           {/* Fret Numbers Header */}
-          <div className="fret-grid-template items-center font-mono text-[0.75rem] text-ink-muted dark:text-ink-muted">
-            <div className="flex items-center justify-between pl-2.5 pr-4">
+          <div className="fret-grid-template text-ink-muted dark:text-ink-muted items-center font-mono text-[0.75rem]">
+            <div className="flex items-center justify-between pr-4 pl-2.5">
               <button
                 type="button"
                 aria-pressed={allSelected}
                 onClick={onSelectAllStrings}
                 title="Select all 6 strings"
-                className={`whitespace-nowrap rounded-[6px] border px-[7px] py-0.5 font-sans text-[0.68rem] font-bold leading-[1.3] transition-all ${
+                className={`rounded-[6px] border px-[7px] py-0.5 font-sans text-[0.68rem] leading-[1.3] font-bold whitespace-nowrap transition-all ${
                   allSelected
                     ? 'border-amber-bright bg-amber text-canvas dark:border-amber-bright dark:bg-amber dark:text-canvas'
-                    : 'border-white/16 bg-elevated text-ink-secondary hover:border-amber hover:text-ink-primary dark:border-white/16 dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary'
+                    : 'bg-elevated text-ink-secondary hover:border-amber hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/16 dark:border-white/16'
                 }`}
               >
                 All 6
@@ -267,9 +268,9 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
                 key={fret}
                 className={`text-center ${
                   fret === 12
-                    ? 'font-bold text-amber-bright dark:text-amber-bright'
+                    ? 'text-amber-bright dark:text-amber-bright font-bold'
                     : INLAY_SINGLE_FRETS.includes(fret)
-                      ? 'font-bold text-ink-secondary dark:text-ink-secondary'
+                      ? 'text-ink-secondary dark:text-ink-secondary font-bold'
                       : 'font-medium'
                 }`}
               >
@@ -281,7 +282,10 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
           {/* Rosewood Neck */}
           <div className="fretboard-wood">
             {/* Background Columns & Inlays */}
-            <div className="fret-columns-layer fret-grid-template pointer-events-none absolute inset-0" aria-hidden="true">
+            <div
+              className="fret-columns-layer fret-grid-template pointer-events-none absolute inset-0"
+              aria-hidden="true"
+            >
               <div className="open-zone-bg" />
               <div className="nut-bar" />
               {FRET_NUMBERS.map((fret) => (
@@ -311,15 +315,15 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
                   <div
                     key={isPlucked ? `${str.id}-${pluckSeq}` : str.id}
                     className={`string-row fret-grid-template ${isFocused ? 'focused' : 'dimmed'}${
-                      isPlucked ? ' plucked' : ''
+                      isPlucked ? 'plucked' : ''
                     }`}
                   >
                     <div
-                      className={`string-wire${str.wound ? ' wound' : ''}`}
+                      className={`string-wire${str.wound ? 'wound' : ''}`}
                       style={{ '--string-thickness': `${str.thickness}px` } as React.CSSProperties}
                     />
 
-                    <div className="relative z-[3] flex h-full items-center justify-between pl-2.5 pr-1.5">
+                    <div className="relative z-[3] flex h-full items-center justify-between pr-1.5 pl-2.5">
                       <button
                         type="button"
                         aria-pressed={isBadgeActive}
@@ -328,7 +332,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
                         className={`inline-flex h-6 w-6 items-center justify-center rounded-[6px] border font-mono text-[0.72rem] font-bold transition-all ${
                           isBadgeActive
                             ? 'border-amber-bright bg-amber text-canvas dark:border-amber-bright dark:bg-amber dark:text-canvas'
-                            : 'border-white/14 bg-elevated text-ink-secondary hover:border-white/28 hover:text-ink-primary dark:border-white/14 dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary'
+                            : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/14 hover:border-white/28 dark:border-white/14'
                         }`}
                       >
                         {str.number}

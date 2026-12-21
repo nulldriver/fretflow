@@ -92,7 +92,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
     <div className="flex flex-col gap-4" aria-label="Dedicated Guitar Tuner">
       {/* Tuner Toolbar */}
       <section
-        className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-md border border-white/8 bg-surface px-4 py-2.5 dark:border-white/8 dark:bg-surface"
+        className="bg-surface dark:bg-surface flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-md border border-white/8 px-4 py-2.5 dark:border-white/8"
         aria-label="Tuner Settings"
       >
         <div
@@ -101,11 +101,11 @@ export const TunerView: React.FC<TunerViewProps> = ({
           }`}
           aria-disabled={isChromatic}
         >
-          <span className="text-[0.73rem] font-semibold tracking-[0.02em] text-ink-muted dark:text-ink-muted">
+          <span className="text-ink-muted dark:text-ink-muted text-[0.73rem] font-semibold tracking-[0.02em]">
             Tuning
           </span>
           <div
-            className="inline-flex flex-wrap gap-0.5 rounded-sm border border-white/8 bg-recessed p-[3px] dark:border-white/8 dark:bg-recessed"
+            className="bg-recessed dark:bg-recessed inline-flex flex-wrap gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
             role="group"
             aria-label="Tuning Preset"
           >
@@ -116,10 +116,10 @@ export const TunerView: React.FC<TunerViewProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onChangePreset(item.id)}
-                  className={`whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold transition-all ${
+                  className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
                     active
-                      ? 'bg-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:bg-elevated dark:text-ink-primary'
-                      : 'bg-transparent text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary'
+                      ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
                   }`}
                 >
                   {item.shortLabel}
@@ -130,11 +130,11 @@ export const TunerView: React.FC<TunerViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[0.73rem] font-semibold tracking-[0.02em] text-ink-muted dark:text-ink-muted">
+          <span className="text-ink-muted dark:text-ink-muted text-[0.73rem] font-semibold tracking-[0.02em]">
             Mode
           </span>
           <div
-            className="inline-flex gap-0.5 rounded-sm border border-white/8 bg-recessed p-[3px] dark:border-white/8 dark:bg-recessed"
+            className="bg-recessed dark:bg-recessed inline-flex gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
             role="group"
             aria-label="Tuner Mode"
           >
@@ -145,10 +145,10 @@ export const TunerView: React.FC<TunerViewProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={() => onChangeMode(opt.value)}
-                  className={`whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold transition-all ${
+                  className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
                     active
-                      ? 'bg-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:bg-elevated dark:text-ink-primary'
-                      : 'bg-transparent text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary'
+                      ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
                   }`}
                 >
                   {opt.label}
@@ -165,7 +165,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
               className={`rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
                 autoString
                   ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
-                  : 'border-white/8 bg-elevated text-ink-secondary hover:border-white/16 hover:text-ink-primary dark:border-white/8 dark:bg-elevated dark:text-ink-secondary'
+                  : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary border-white/8 hover:border-white/16 dark:border-white/8'
               }`}
             >
               Auto String
@@ -176,7 +176,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
 
       {/* Main Live Pitch Stage */}
       <section
-        className={`flex flex-col gap-6 rounded-lg border bg-surface px-7 pt-7 pb-6.5 shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all dark:bg-surface ${
+        className={`bg-surface dark:bg-surface flex flex-col gap-6 rounded-lg border px-7 pt-7 pb-6.5 shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all ${
           readout.tuneState === 'in-tune'
             ? 'border-emerald/55 shadow-[0_14px_40px_rgba(0,0,0,0.32),0_0_32px_rgba(16,185,129,0.12)]'
             : 'border-cyan/25'
@@ -206,13 +206,16 @@ export const TunerView: React.FC<TunerViewProps> = ({
             </button>
 
             <div className="flex min-w-[116px] flex-col gap-1" title="Microphone input level">
-              <span className="text-[0.68rem] font-bold uppercase tracking-[0.06em] text-ink-muted dark:text-ink-muted">
+              <span className="text-ink-muted dark:text-ink-muted text-[0.68rem] font-bold tracking-[0.06em] uppercase">
                 Mic Input
               </span>
-              <div className="h-1.5 overflow-hidden rounded-full border border-white/8 bg-recessed dark:border-white/8 dark:bg-recessed" aria-hidden="true">
+              <div
+                className="bg-recessed dark:bg-recessed h-1.5 overflow-hidden rounded-full border border-white/8 dark:border-white/8"
+                aria-hidden="true"
+              >
                 <div
                   ref={levelFillRef}
-                  className="h-full w-0 rounded-full bg-gradient-to-r from-cyan to-emerald transition-[width] duration-75"
+                  className="from-cyan to-emerald h-full w-0 rounded-full bg-gradient-to-r transition-[width] duration-75"
                 />
               </div>
             </div>
@@ -223,7 +226,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
             aria-live="polite"
             className={`m-0 text-[0.84rem] ${
               readout.statusInTune
-                ? 'font-semibold text-emerald dark:text-emerald'
+                ? 'text-emerald dark:text-emerald font-semibold'
                 : 'text-ink-secondary dark:text-ink-secondary'
             }`}
           >
@@ -232,12 +235,12 @@ export const TunerView: React.FC<TunerViewProps> = ({
         </div>
 
         {/* Gauge Card */}
-        <div className="flex flex-col gap-6 rounded-md border border-white/8 bg-recessed px-7 pt-6.5 pb-6 dark:border-white/8 dark:bg-recessed">
+        <div className="bg-recessed dark:bg-recessed flex flex-col gap-6 rounded-md border border-white/8 px-7 pt-6.5 pb-6 dark:border-white/8">
           <div className="flex flex-col items-center justify-between gap-5 md:flex-row">
             <span
               aria-hidden="true"
               className={`rounded-sm border px-3 py-1.5 font-mono text-[0.78rem] font-bold tracking-[0.05em] transition-all ${cueClass(
-                readout.flatCue
+                readout.flatCue,
               )}`}
             >
               ♭ FLAT
@@ -261,7 +264,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
                 >
                   {readout.centsText}
                 </output>
-                <span className="font-mono text-[0.82rem] text-ink-muted dark:text-ink-muted">
+                <span className="text-ink-muted dark:text-ink-muted font-mono text-[0.82rem]">
                   {readout.freqText}
                 </span>
               </div>
@@ -270,7 +273,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
             <span
               aria-hidden="true"
               className={`rounded-sm border px-3 py-1.5 font-mono text-[0.78rem] font-bold tracking-[0.05em] transition-all ${cueClass(
-                readout.sharpCue
+                readout.sharpCue,
               )}`}
             >
               SHARP ♯
@@ -278,15 +281,15 @@ export const TunerView: React.FC<TunerViewProps> = ({
           </div>
 
           <div className="flex flex-col gap-1.5" aria-hidden="true">
-            <div className="flex justify-between px-[2%] font-mono text-[0.72rem] text-ink-muted dark:text-ink-muted">
+            <div className="text-ink-muted dark:text-ink-muted flex justify-between px-[2%] font-mono text-[0.72rem]">
               <span>−50¢</span>
               <span>−25¢</span>
-              <span className="font-bold text-emerald">0¢</span>
+              <span className="text-emerald font-bold">0¢</span>
               <span>+25¢</span>
               <span>+50¢</span>
             </div>
-            <div className="relative h-8 overflow-hidden rounded-[10px] border border-white/10 bg-surface dark:border-white/10 dark:bg-surface">
-              <div className="pointer-events-none absolute inset-y-0 left-[45%] w-[10%] border-x border-dashed border-emerald/42 bg-emerald/14" />
+            <div className="bg-surface dark:bg-surface relative h-8 overflow-hidden rounded-[10px] border border-white/10 dark:border-white/10">
+              <div className="border-emerald/42 bg-emerald/14 pointer-events-none absolute inset-y-0 left-[45%] w-[10%] border-x border-dashed" />
               <div className="pointer-events-none absolute inset-0">
                 {ticks.map((tick, idx) => (
                   <span
@@ -308,14 +311,14 @@ export const TunerView: React.FC<TunerViewProps> = ({
 
       {/* Reference Deck */}
       <section
-        className="flex flex-col gap-3.5 rounded-lg border border-white/8 bg-surface px-6 py-5 dark:border-white/8 dark:bg-surface"
+        className="bg-surface dark:bg-surface flex flex-col gap-3.5 rounded-lg border border-white/8 px-6 py-5 dark:border-white/8"
         aria-label="Guitar Strings and Reference Tones"
       >
         <div>
-          <div className="text-[0.92rem] font-bold text-ink-primary dark:text-ink-primary">
+          <div className="text-ink-primary dark:text-ink-primary text-[0.92rem] font-bold">
             {isChromatic ? 'Chromatic Scale & Reference Tones' : 'Target String & Reference Pitch'}
           </div>
-          <div className="text-[0.8rem] text-ink-secondary dark:text-ink-secondary">
+          <div className="text-ink-secondary dark:text-ink-secondary text-[0.8rem]">
             {isChromatic
               ? 'Detects any of the 12 notes automatically. Tap any note to hear its reference pitch.'
               : 'Tap a string to hear its tone and lock it as your tuning target. Tap again to return to Auto String.'}
@@ -339,17 +342,17 @@ export const TunerView: React.FC<TunerViewProps> = ({
                   onClick={() => onSelectStringCard(idx)}
                   className={`relative flex flex-col items-center gap-1.25 rounded-md border px-2.5 py-3.5 transition-all hover:-translate-y-px ${
                     isInTune
-                      ? 'border-emerald bg-gradient-to-br from-emerald/22 to-emerald/8 text-ink-primary'
+                      ? 'border-emerald from-emerald/22 to-emerald/8 text-ink-primary bg-gradient-to-br'
                       : isLocked
-                        ? 'border-amber bg-gradient-to-br from-amber/18 to-amber/6 text-ink-primary shadow-[0_0_16px_rgba(245,158,11,0.16)]'
+                        ? 'border-amber from-amber/18 to-amber/6 text-ink-primary bg-gradient-to-br shadow-[0_0_16px_rgba(245,158,11,0.16)]'
                         : isDetected
                           ? 'border-cyan bg-cyan/14 text-ink-primary shadow-[0_0_14px_rgba(56,189,248,0.18)]'
-                          : 'border-white/8 bg-recessed text-ink-secondary hover:border-white/16 hover:bg-elevated dark:border-white/8 dark:bg-recessed dark:text-ink-secondary'
+                          : 'bg-recessed text-ink-secondary hover:bg-elevated dark:bg-recessed dark:text-ink-secondary border-white/8 hover:border-white/16 dark:border-white/8'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`absolute top-2.25 right-2.25 h-[7px] w-[7px] rounded-full bg-emerald shadow-[0_0_8px_var(--color-emerald)] transition-opacity ${
+                    className={`bg-emerald absolute top-2.25 right-2.25 h-[7px] w-[7px] rounded-full shadow-[0_0_8px_var(--color-emerald)] transition-opacity ${
                       isTuned ? 'opacity-100' : 'opacity-0'
                     }`}
                   />
@@ -360,10 +363,10 @@ export const TunerView: React.FC<TunerViewProps> = ({
                   >
                     {s.ordinal}
                   </span>
-                  <span className="text-[1.35rem] font-extrabold tracking-[-0.02em] text-ink-primary dark:text-ink-primary">
+                  <span className="text-ink-primary dark:text-ink-primary text-[1.35rem] font-extrabold tracking-[-0.02em]">
                     {s.displayName}
                   </span>
-                  <span className="font-mono text-[0.72rem] text-ink-muted dark:text-ink-muted">
+                  <span className="text-ink-muted dark:text-ink-muted font-mono text-[0.72rem]">
                     {s.freq.toFixed(1)} Hz
                   </span>
                 </button>
@@ -384,16 +387,16 @@ export const TunerView: React.FC<TunerViewProps> = ({
                   onClick={() => onSelectChromaticCard(note)}
                   className={`flex flex-col items-center justify-center gap-1 rounded-md border px-1.5 py-3.5 transition-all hover:-translate-y-px ${
                     isInTune
-                      ? 'border-emerald bg-gradient-to-br from-emerald/22 to-emerald/8 text-emerald'
+                      ? 'border-emerald from-emerald/22 to-emerald/8 text-emerald bg-gradient-to-br'
                       : isDetected
                         ? 'border-cyan bg-cyan/15 text-ink-primary shadow-[0_0_14px_rgba(56,189,248,0.2)]'
-                        : 'border-white/8 bg-recessed text-ink-secondary hover:border-white/16 hover:bg-elevated dark:border-white/8 dark:bg-recessed dark:text-ink-secondary'
+                        : 'bg-recessed text-ink-secondary hover:bg-elevated dark:bg-recessed dark:text-ink-secondary border-white/8 hover:border-white/16 dark:border-white/8'
                   }`}
                 >
-                  <span className="text-[1.15rem] font-extrabold tracking-[-0.02em] text-ink-primary dark:text-ink-primary">
+                  <span className="text-ink-primary dark:text-ink-primary text-[1.15rem] font-extrabold tracking-[-0.02em]">
                     {label}
                   </span>
-                  <span className="font-mono text-[0.66rem] text-ink-muted dark:text-ink-muted">
+                  <span className="text-ink-muted dark:text-ink-muted font-mono text-[0.66rem]">
                     {note.freq.toFixed(0)} Hz
                   </span>
                 </button>

@@ -5,6 +5,7 @@ When creating a Git commit, follow Conventional Commits:
 
 Use `feat` for new behavior and `fix` for bug fixes.
 Examples:
+
 - `feat(practice): allow selecting multiple strings`
 - `fix(learn): disable flash when no strings are selected`
 

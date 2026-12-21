@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { guitarAudio } from '../engine/audio';
-import {
-  ShuffledDeck,
-  buildNotePool,
-  type FretNote,
-  type NoteFilter,
-} from '../engine/theory';
+import { ShuffledDeck, buildNotePool, type FretNote, type NoteFilter } from '../engine/theory';
 
 export type LearnPhase = 'idle' | 'mystery' | 'revealed' | 'explore';
 
@@ -173,7 +168,7 @@ export function useLearnDrill({
         }, currentFlashMs);
       }
     },
-    [clearTimer]
+    [clearTimer],
   );
 
   // Rebuild deck whenever pool criteria change
@@ -256,7 +251,7 @@ export function useLearnDrill({
         });
       }, 1400);
     },
-    [clearTimer]
+    [clearTimer],
   );
 
   return {

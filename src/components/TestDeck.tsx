@@ -39,8 +39,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
   onNextQuestion,
   onResetStats,
 }) => {
-  const accuracyText =
-    stats.total > 0 ? `${Math.round((stats.score / stats.total) * 100)}%` : '—';
+  const accuracyText = stats.total > 0 ? `${Math.round((stats.score / stats.total) * 100)}%` : '—';
 
   const naturals = PITCH_CLASSES.filter((p) => p.isNatural);
   const accidentals = PITCH_CLASSES.filter((p) => !p.isNatural);
@@ -70,17 +69,17 @@ export const TestDeck: React.FC<TestDeckProps> = ({
 
   return (
     <section
-      className="rounded-lg border border-white/8 bg-surface p-5 dark:border-white/8 dark:bg-surface"
+      className="bg-surface dark:bg-surface rounded-lg border border-white/8 p-5 dark:border-white/8"
       aria-label="Test Mode"
     >
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3.5 border-b border-white/8 pb-3.5 dark:border-white/8">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[0.73rem] font-semibold tracking-[0.02em] text-ink-muted dark:text-ink-muted">
+          <span className="text-ink-muted dark:text-ink-muted text-[0.73rem] font-semibold tracking-[0.02em]">
             Prompt
           </span>
           <div
-            className="inline-flex gap-0.5 rounded-sm border border-white/8 bg-recessed p-[3px] dark:border-white/8 dark:bg-recessed"
+            className="bg-recessed dark:bg-recessed inline-flex gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
             role="group"
             aria-label="Quiz Prompt Type"
           >
@@ -91,10 +90,10 @@ export const TestDeck: React.FC<TestDeckProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={() => onChangeQuizType(opt.value)}
-                  className={`whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold transition-all ${
+                  className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
                     active
-                      ? 'bg-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:bg-elevated dark:text-ink-primary'
-                      : 'bg-transparent text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary'
+                      ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
                   }`}
                 >
                   {opt.label}
@@ -105,34 +104,34 @@ export const TestDeck: React.FC<TestDeckProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-baseline gap-1.75 rounded-[9px] border border-white/8 bg-recessed px-3 py-1.5 dark:border-white/8 dark:bg-recessed">
-            <span className="text-[0.7rem] font-semibold uppercase tracking-[0.05em] text-ink-muted dark:text-ink-muted">
+          <div className="bg-recessed dark:bg-recessed flex items-baseline gap-1.75 rounded-[9px] border border-white/8 px-3 py-1.5 dark:border-white/8">
+            <span className="text-ink-muted dark:text-ink-muted text-[0.7rem] font-semibold tracking-[0.05em] uppercase">
               Score
             </span>
-            <span className="font-mono text-[0.88rem] font-bold text-ink-primary dark:text-ink-primary">
+            <span className="text-ink-primary dark:text-ink-primary font-mono text-[0.88rem] font-bold">
               {stats.score} / {stats.total}
             </span>
           </div>
-          <div className="flex items-baseline gap-1.75 rounded-[9px] border border-white/8 bg-recessed px-3 py-1.5 dark:border-white/8 dark:bg-recessed">
-            <span className="text-[0.7rem] font-semibold uppercase tracking-[0.05em] text-ink-muted dark:text-ink-muted">
+          <div className="bg-recessed dark:bg-recessed flex items-baseline gap-1.75 rounded-[9px] border border-white/8 px-3 py-1.5 dark:border-white/8">
+            <span className="text-ink-muted dark:text-ink-muted text-[0.7rem] font-semibold tracking-[0.05em] uppercase">
               Accuracy
             </span>
-            <span className="font-mono text-[0.88rem] font-bold text-ink-primary dark:text-ink-primary">
+            <span className="text-ink-primary dark:text-ink-primary font-mono text-[0.88rem] font-bold">
               {accuracyText}
             </span>
           </div>
-          <div className="flex items-baseline gap-1.75 rounded-[9px] border border-white/8 bg-recessed px-3 py-1.5 dark:border-white/8 dark:bg-recessed">
-            <span className="text-[0.7rem] font-semibold uppercase tracking-[0.05em] text-ink-muted dark:text-ink-muted">
+          <div className="bg-recessed dark:bg-recessed flex items-baseline gap-1.75 rounded-[9px] border border-white/8 px-3 py-1.5 dark:border-white/8">
+            <span className="text-ink-muted dark:text-ink-muted text-[0.7rem] font-semibold tracking-[0.05em] uppercase">
               Streak
             </span>
-            <span className="font-mono text-[0.88rem] font-bold text-ink-primary dark:text-ink-primary">
+            <span className="text-ink-primary dark:text-ink-primary font-mono text-[0.88rem] font-bold">
               {stats.streak}
             </span>
           </div>
           <button
             type="button"
             onClick={onResetStats}
-            className="rounded-sm bg-transparent px-3 py-1.75 text-[0.8rem] font-semibold text-ink-secondary transition-colors hover:bg-white/6 hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary"
+            className="text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary rounded-sm bg-transparent px-3 py-1.75 text-[0.8rem] font-semibold transition-colors hover:bg-white/6"
           >
             Reset
           </button>
@@ -141,7 +140,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
 
       {/* Quiz Arena */}
       <div className="mt-4 flex flex-col gap-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-white/8 bg-recessed px-4.5 py-4 dark:border-white/8 dark:bg-recessed">
+        <div className="bg-recessed dark:bg-recessed flex flex-wrap items-center justify-between gap-4 rounded-md border border-white/8 px-4.5 py-4 dark:border-white/8">
           <div className="flex items-center gap-4">
             <div
               className={`grid h-[76px] w-[76px] shrink-0 place-items-center rounded-[16px] border-[1.5px] text-[1.8rem] font-extrabold tracking-[-0.03em] transition-all ${
@@ -149,19 +148,19 @@ export const TestDeck: React.FC<TestDeckProps> = ({
                   ? question.wasCorrect
                     ? 'border-emerald bg-emerald/20 text-emerald dark:border-emerald dark:text-emerald'
                     : 'border-coral bg-coral/20 text-coral dark:border-coral dark:text-coral'
-                  : 'border-cyan bg-gradient-to-br from-cyan/20 to-cyan/6 text-ink-primary dark:border-cyan dark:text-ink-primary'
+                  : 'border-cyan from-cyan/20 to-cyan/6 text-ink-primary dark:border-cyan dark:text-ink-primary bg-gradient-to-br'
               }`}
             >
               {badgeLabel}
             </div>
             <div>
-              <span className="text-[0.72rem] font-bold uppercase tracking-[0.08em] text-cyan dark:text-cyan">
+              <span className="text-cyan dark:text-cyan text-[0.72rem] font-bold tracking-[0.08em] uppercase">
                 {directionTag}
               </span>
-              <h2 className="my-1 text-[1.12rem] font-bold tracking-[-0.015em] text-ink-primary dark:text-ink-primary">
+              <h2 className="text-ink-primary dark:text-ink-primary my-1 text-[1.12rem] font-bold tracking-[-0.015em]">
                 {heading}
               </h2>
-              <p className="m-0 text-[0.82rem] text-ink-secondary dark:text-ink-secondary">
+              <p className="text-ink-secondary dark:text-ink-secondary m-0 text-[0.82rem]">
                 {subHint}
               </p>
             </div>
@@ -172,7 +171,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
               type="button"
               disabled={!question}
               onClick={onReplayTone}
-              className="rounded-sm border border-white/16 bg-elevated px-3 py-1.75 text-[0.8rem] font-semibold text-ink-primary transition-all hover:border-white/28 hover:bg-hover dark:border-white/16 dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover"
+              className="bg-elevated text-ink-primary hover:bg-hover dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover rounded-sm border border-white/16 px-3 py-1.75 text-[0.8rem] font-semibold transition-all hover:border-white/28 dark:border-white/16"
             >
               ♪ Hear Pitch
             </button>
@@ -180,7 +179,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
               type="button"
               disabled={!question}
               onClick={onNextQuestion}
-              className="rounded-sm bg-transparent px-3 py-1.75 text-[0.8rem] font-semibold text-ink-secondary transition-colors hover:bg-white/6 hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary"
+              className="text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary rounded-sm bg-transparent px-3 py-1.75 text-[0.8rem] font-semibold transition-colors hover:bg-white/6"
             >
               Skip →
             </button>
@@ -201,7 +200,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
             <button
               type="button"
               onClick={onNextQuestion}
-              className="rounded-sm border border-white/16 bg-elevated px-3 py-1.75 text-[0.8rem] font-semibold text-ink-primary transition-all hover:border-white/28 hover:bg-hover dark:border-white/16 dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover"
+              className="bg-elevated text-ink-primary hover:bg-hover dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover rounded-sm border border-white/16 px-3 py-1.75 text-[0.8rem] font-semibold transition-all hover:border-white/28 dark:border-white/16"
             >
               Next →
             </button>
@@ -233,8 +232,8 @@ export const TestDeck: React.FC<TestDeckProps> = ({
                           : isWrongChoice
                             ? 'border-coral bg-coral/22 text-ink-primary dark:border-coral dark:bg-coral/22'
                             : pitch.isNatural
-                              ? 'border-white/16 bg-elevated text-ink-primary hover:-translate-y-px hover:border-cyan hover:bg-hover dark:border-white/16 dark:bg-elevated dark:text-ink-primary'
-                              : 'border-white/11 bg-surface text-ink-secondary hover:-translate-y-px hover:border-cyan hover:bg-hover hover:text-ink-primary dark:border-white/11 dark:bg-surface dark:text-ink-secondary'
+                              ? 'bg-elevated text-ink-primary hover:border-cyan hover:bg-hover dark:bg-elevated dark:text-ink-primary border-white/16 hover:-translate-y-px dark:border-white/16'
+                              : 'bg-surface text-ink-secondary hover:border-cyan hover:bg-hover hover:text-ink-primary dark:bg-surface dark:text-ink-secondary border-white/11 hover:-translate-y-px dark:border-white/11'
                       }`}
                     >
                       {formatPitchClass(pitch.pc, accidentalStyle)}
@@ -266,7 +265,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
                       ? 'border-emerald bg-emerald/22 text-ink-primary dark:border-emerald dark:bg-emerald/22'
                       : isWrongChoice
                         ? 'border-coral bg-coral/22 text-ink-primary dark:border-coral dark:bg-coral/22'
-                        : 'border-white/16 bg-elevated text-ink-primary hover:-translate-y-px hover:border-cyan hover:bg-hover dark:border-white/16 dark:bg-elevated dark:text-ink-primary'
+                        : 'bg-elevated text-ink-primary hover:border-cyan hover:bg-hover dark:bg-elevated dark:text-ink-primary border-white/16 hover:-translate-y-px dark:border-white/16'
                   }`}
                 >
                   {fret === 0 ? 'Open (0)' : fret}

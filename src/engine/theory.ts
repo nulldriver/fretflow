@@ -94,27 +94,121 @@ export interface DeckDraw<T> {
 
 export const PITCH_CLASSES: readonly PitchClassInfo[] = [
   { pc: 0, sharp: 'C', flat: 'C', both: 'C', isNatural: true },
-  { pc: 1, sharp: 'C♯', flat: 'D♭', both: 'C♯/D♭', isNatural: false, asciiSharp: 'C#', asciiFlat: 'Db' },
+  {
+    pc: 1,
+    sharp: 'C♯',
+    flat: 'D♭',
+    both: 'C♯/D♭',
+    isNatural: false,
+    asciiSharp: 'C#',
+    asciiFlat: 'Db',
+  },
   { pc: 2, sharp: 'D', flat: 'D', both: 'D', isNatural: true },
-  { pc: 3, sharp: 'D♯', flat: 'E♭', both: 'D♯/E♭', isNatural: false, asciiSharp: 'D#', asciiFlat: 'Eb' },
+  {
+    pc: 3,
+    sharp: 'D♯',
+    flat: 'E♭',
+    both: 'D♯/E♭',
+    isNatural: false,
+    asciiSharp: 'D#',
+    asciiFlat: 'Eb',
+  },
   { pc: 4, sharp: 'E', flat: 'E', both: 'E', isNatural: true },
   { pc: 5, sharp: 'F', flat: 'F', both: 'F', isNatural: true },
-  { pc: 6, sharp: 'F♯', flat: 'G♭', both: 'F♯/G♭', isNatural: false, asciiSharp: 'F#', asciiFlat: 'Gb' },
+  {
+    pc: 6,
+    sharp: 'F♯',
+    flat: 'G♭',
+    both: 'F♯/G♭',
+    isNatural: false,
+    asciiSharp: 'F#',
+    asciiFlat: 'Gb',
+  },
   { pc: 7, sharp: 'G', flat: 'G', both: 'G', isNatural: true },
-  { pc: 8, sharp: 'G♯', flat: 'A♭', both: 'G♯/A♭', isNatural: false, asciiSharp: 'G#', asciiFlat: 'Ab' },
+  {
+    pc: 8,
+    sharp: 'G♯',
+    flat: 'A♭',
+    both: 'G♯/A♭',
+    isNatural: false,
+    asciiSharp: 'G#',
+    asciiFlat: 'Ab',
+  },
   { pc: 9, sharp: 'A', flat: 'A', both: 'A', isNatural: true },
-  { pc: 10, sharp: 'A♯', flat: 'B♭', both: 'A♯/B♭', isNatural: false, asciiSharp: 'A#', asciiFlat: 'Bb' },
+  {
+    pc: 10,
+    sharp: 'A♯',
+    flat: 'B♭',
+    both: 'A♯/B♭',
+    isNatural: false,
+    asciiSharp: 'A#',
+    asciiFlat: 'Bb',
+  },
   { pc: 11, sharp: 'B', flat: 'B', both: 'B', isNatural: true },
 ];
 
 // Ordered top-to-bottom as viewed on a standard fretboard diagram (1st string High e -> 6th string Low E)
 export const STRINGS: readonly GuitarString[] = [
-  { number: 1, id: 's1', shortName: 'e', label: '1st · High e', openNote: 'E', openMidi: 64, thickness: 1.35, wound: false },
-  { number: 2, id: 's2', shortName: 'B', label: '2nd · B', openNote: 'B', openMidi: 59, thickness: 1.7, wound: false },
-  { number: 3, id: 's3', shortName: 'G', label: '3rd · G', openNote: 'G', openMidi: 55, thickness: 2.1, wound: false },
-  { number: 4, id: 's4', shortName: 'D', label: '4th · D', openNote: 'D', openMidi: 50, thickness: 2.6, wound: true },
-  { number: 5, id: 's5', shortName: 'A', label: '5th · A', openNote: 'A', openMidi: 45, thickness: 3.1, wound: true },
-  { number: 6, id: 's6', shortName: 'E', label: '6th · Low E', openNote: 'E', openMidi: 40, thickness: 3.65, wound: true },
+  {
+    number: 1,
+    id: 's1',
+    shortName: 'e',
+    label: '1st · High e',
+    openNote: 'E',
+    openMidi: 64,
+    thickness: 1.35,
+    wound: false,
+  },
+  {
+    number: 2,
+    id: 's2',
+    shortName: 'B',
+    label: '2nd · B',
+    openNote: 'B',
+    openMidi: 59,
+    thickness: 1.7,
+    wound: false,
+  },
+  {
+    number: 3,
+    id: 's3',
+    shortName: 'G',
+    label: '3rd · G',
+    openNote: 'G',
+    openMidi: 55,
+    thickness: 2.1,
+    wound: false,
+  },
+  {
+    number: 4,
+    id: 's4',
+    shortName: 'D',
+    label: '4th · D',
+    openNote: 'D',
+    openMidi: 50,
+    thickness: 2.6,
+    wound: true,
+  },
+  {
+    number: 5,
+    id: 's5',
+    shortName: 'A',
+    label: '5th · A',
+    openNote: 'A',
+    openMidi: 45,
+    thickness: 3.1,
+    wound: true,
+  },
+  {
+    number: 6,
+    id: 's6',
+    shortName: 'E',
+    label: '6th · Low E',
+    openNote: 'E',
+    openMidi: 40,
+    thickness: 3.65,
+    wound: true,
+  },
 ];
 
 // Selector order from 6th string (Low E) to 1st string (High e), matching how guitarists usually learn strings
@@ -123,7 +217,10 @@ export const STRINGS_LOW_TO_HIGH: readonly GuitarString[] = [...STRINGS].reverse
 export const MAX_FRET = 12;
 export const INLAY_SINGLE_FRETS: readonly number[] = [3, 5, 7, 9];
 export const INLAY_DOUBLE_FRETS: readonly number[] = [12];
-export const MARKER_FRETS: ReadonlySet<number> = new Set([...INLAY_SINGLE_FRETS, ...INLAY_DOUBLE_FRETS]);
+export const MARKER_FRETS: ReadonlySet<number> = new Set([
+  ...INLAY_SINGLE_FRETS,
+  ...INLAY_DOUBLE_FRETS,
+]);
 
 export function ordinal(n: number): string {
   if (n === 1) return '1st';
@@ -175,7 +272,10 @@ export function getNoteAt(stringNumber: number, fret: number): FretNote | null {
   };
 }
 
-export function formatPitchClass(pc: number, accidentalStyle: AccidentalStyle | 'both' = 'sharp'): string {
+export function formatPitchClass(
+  pc: number,
+  accidentalStyle: AccidentalStyle | 'both' = 'sharp',
+): string {
   const info = PITCH_CLASSES[((pc % 12) + 12) % 12];
   if (info.isNatural) return info.sharp;
   if (accidentalStyle === 'flat') return info.flat;
@@ -183,7 +283,10 @@ export function formatPitchClass(pc: number, accidentalStyle: AccidentalStyle | 
   return info.sharp;
 }
 
-export function formatNote(note: Pick<FretNote, 'pc'>, accidentalStyle: AccidentalStyle | 'both' = 'sharp'): string {
+export function formatNote(
+  note: Pick<FretNote, 'pc'>,
+  accidentalStyle: AccidentalStyle | 'both' = 'sharp',
+): string {
   return formatPitchClass(note.pc, accidentalStyle);
 }
 
@@ -194,7 +297,7 @@ export function formatFretLabel(fret: number): string {
 export function getMatchingFretsOnString(
   stringNumber: number,
   targetPc: number,
-  includeOpen = true
+  includeOpen = true,
 ): number[] {
   const minFret = includeOpen ? 0 : 1;
   const matches: number[] = [];
@@ -363,7 +466,7 @@ export function detectPitchYin(
     yinThreshold = 0.15,
     maxYinFallback = 0.3,
     workBuffers = null as YinWorkBuffers | null,
-  } = {}
+  } = {},
 ): YinDetectionResult {
   const n = samples.length;
   if (!n || !sampleRate || n < 64) {
@@ -371,9 +474,7 @@ export function detectPitchYin(
   }
 
   const centered =
-    workBuffers && workBuffers.centered.length >= n
-      ? workBuffers.centered
-      : new Float32Array(n);
+    workBuffers && workBuffers.centered.length >= n ? workBuffers.centered : new Float32Array(n);
 
   let sum = 0;
   for (let i = 0; i < n; i++) {
@@ -401,9 +502,7 @@ export function detectPitchYin(
 
   const needed = tauMax + 2;
   const diff =
-    workBuffers && workBuffers.diff.length >= needed
-      ? workBuffers.diff
-      : new Float32Array(needed);
+    workBuffers && workBuffers.diff.length >= needed ? workBuffers.diff : new Float32Array(needed);
   const cmndf =
     workBuffers && workBuffers.cmndf.length >= needed
       ? workBuffers.cmndf
@@ -494,7 +593,7 @@ export function analyzeTunerPitch(
     prevTargetMidi = null as number | null,
     prevStringNumber = null as number | null,
     targets = OPEN_STRING_TARGETS as readonly TunerStringTarget[],
-  } = {}
+  } = {},
 ): TunerAnalysisResult | null {
   if (!Number.isFinite(freq) || freq <= 0) return null;
 

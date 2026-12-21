@@ -66,7 +66,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     (metroBpm: number) => {
       updatePrefs({ metroBpm });
     },
-    [updatePrefs]
+    [updatePrefs],
   );
 
   const metronome = useMetronome({
@@ -91,7 +91,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         window.history.replaceState(null, '', nextHash);
       }
     },
-    [learn, tuner]
+    [learn, tuner],
   );
 
   // Sync browser back/forward hash navigation
@@ -115,7 +115,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       }
       updatePrefs({ selectedStrings: Array.from(current) });
     },
-    [prefs.selectedStrings, updatePrefs]
+    [prefs.selectedStrings, updatePrefs],
   );
 
   const handleSelectAllStrings = useCallback(() => {
@@ -130,7 +130,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         learn.inspectFret(note);
       }
     },
-    [activeView, learn, quiz]
+    [activeView, learn, quiz],
   );
 
   const handleCloseHelp = useCallback(() => {
@@ -271,9 +271,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             onStepBpm={metronome.stepBpm}
             onChangeTimeSig={(metroTimeSig) => updatePrefs({ metroTimeSig })}
             onChangeSubdivision={(metroSubdiv) => updatePrefs({ metroSubdiv })}
-            onToggleAccentBeat1={() =>
-              updatePrefs({ metroAccentBeat1: !prefs.metroAccentBeat1 })
-            }
+            onToggleAccentBeat1={() => updatePrefs({ metroAccentBeat1: !prefs.metroAccentBeat1 })}
           />
         </main>
       )}

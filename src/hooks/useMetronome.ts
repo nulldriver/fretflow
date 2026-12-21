@@ -158,14 +158,14 @@ export function useMetronome({
     (next: number) => {
       onBpmChange(clampBpm(next));
     },
-    [onBpmChange]
+    [onBpmChange],
   );
 
   const stepBpm = useCallback(
     (delta: number) => {
       onBpmChange(clampBpm(bpmRef.current + delta));
     },
-    [onBpmChange]
+    [onBpmChange],
   );
 
   const tapTempo = useCallback(() => {

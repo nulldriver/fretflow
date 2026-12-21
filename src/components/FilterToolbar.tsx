@@ -27,16 +27,16 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 }) => {
   return (
     <section
-      className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-md border border-white/8 bg-surface px-4 py-2.5 dark:border-white/8 dark:bg-surface"
+      className="bg-surface dark:bg-surface flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-md border border-white/8 px-4 py-2.5 dark:border-white/8"
       aria-label="Note Filters"
     >
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="text-[0.73rem] font-semibold tracking-[0.02em] text-ink-muted dark:text-ink-muted">
+        <span className="text-ink-muted dark:text-ink-muted text-[0.73rem] font-semibold tracking-[0.02em]">
           Notes
         </span>
 
         <div
-          className="inline-flex gap-0.5 rounded-sm border border-white/8 bg-recessed p-[3px] dark:border-white/8 dark:bg-recessed"
+          className="bg-recessed dark:bg-recessed inline-flex gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
           role="group"
           aria-label="Note Set"
         >
@@ -47,10 +47,10 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 key={opt.value}
                 type="button"
                 onClick={() => onChangeNoteFilter(opt.value)}
-                className={`whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold transition-all ${
+                className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
                   active
-                    ? 'bg-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:bg-elevated dark:text-ink-primary'
-                    : 'bg-transparent text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary'
+                    ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                    : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
                 }`}
               >
                 {opt.label}
@@ -60,7 +60,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
         </div>
 
         <div
-          className="inline-flex gap-0.5 rounded-sm border border-white/8 bg-recessed p-[3px] dark:border-white/8 dark:bg-recessed"
+          className="bg-recessed dark:bg-recessed inline-flex gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
           role="group"
           aria-label="Accidental Style"
         >
@@ -71,10 +71,10 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 key={opt.value}
                 type="button"
                 onClick={() => onChangeAccidental(opt.value)}
-                className={`whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold transition-all ${
+                className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
                   active
-                    ? 'bg-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:bg-elevated dark:text-ink-primary'
-                    : 'bg-transparent text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary'
+                    ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                    : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
                 }`}
               >
                 {opt.label}
@@ -90,7 +90,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           className={`rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
             includeOpen
               ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
-              : 'border-white/8 bg-elevated text-ink-secondary hover:border-white/16 hover:text-ink-primary dark:border-white/8 dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary'
+              : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
           }`}
         >
           Open (0)
@@ -103,14 +103,23 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           aria-pressed={peekNotes && !peekDisabled}
           disabled={peekDisabled}
           onClick={onTogglePeek}
-          title={peekDisabled ? 'Peek Notes is disabled during Test Mode' : 'Show all filtered notes on the neck'}
+          title={
+            peekDisabled
+              ? 'Peek Notes is disabled during Test Mode'
+              : 'Show all filtered notes on the neck'
+          }
           className={`inline-flex items-center gap-1.5 rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
             peekNotes && !peekDisabled
               ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
-              : 'border-white/8 bg-elevated text-ink-secondary hover:border-white/16 hover:text-ink-primary dark:border-white/8 dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary'
+              : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
           }`}
         >
-          <svg viewBox="0 0 20 20" fill="none" className="h-[15px] w-[15px] shrink-0" aria-hidden="true">
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            className="h-[15px] w-[15px] shrink-0"
+            aria-hidden="true"
+          >
             <path
               d="M2.2 10C3.8 6.3 6.7 4.5 10 4.5C13.3 4.5 16.2 6.3 17.8 10C16.2 13.7 13.3 15.5 10 15.5C6.7 15.5 3.8 13.7 2.2 10Z"
               stroke="currentColor"

@@ -66,11 +66,7 @@ export function useQuiz({
     if (!draw) return null;
     const note = draw.item;
     const direction: QuizDirection =
-      quizType === 'mixed'
-        ? Math.random() < 0.5
-          ? 'fret-to-note'
-          : 'note-to-fret'
-        : quizType;
+      quizType === 'mixed' ? (Math.random() < 0.5 ? 'fret-to-note' : 'note-to-fret') : quizType;
     const validFrets = getMatchingFretsOnString(note.stringNumber, note.pc, includeOpen);
     return {
       note,
@@ -146,7 +142,7 @@ export function useQuiz({
         };
       });
     },
-    [accidentalStyle, triggerPluck]
+    [accidentalStyle, triggerPluck],
   );
 
   const submitFretAnswer = useCallback(
@@ -200,7 +196,7 @@ export function useQuiz({
         };
       });
     },
-    [accidentalStyle, includeOpen, triggerPluck]
+    [accidentalStyle, includeOpen, triggerPluck],
   );
 
   const resetStats = useCallback(() => {

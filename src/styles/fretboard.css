@@ -2,7 +2,7 @@
 
 .fret-grid-template {
   display: grid;
-  grid-template-columns: 88px 10px 1.24fr 1.19fr 1.14fr 1.10fr 1.06fr 1.02fr 0.99fr 0.96fr 0.93fr 0.90fr 0.88fr 0.86fr;
+  grid-template-columns: 88px 10px 1.24fr 1.19fr 1.14fr 1.1fr 1.06fr 1.02fr 0.99fr 0.96fr 0.93fr 0.9fr 0.88fr 0.86fr;
 }
 
 .fretboard-wood {
@@ -41,7 +41,7 @@
 }
 
 .fret-space-bg::after {
-  content: "";
+  content: '';
   position: absolute;
   top: 0;
   bottom: 0;
@@ -60,7 +60,9 @@
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #f8fafc 0%, #cbd5e1 55%, #94a3b8 100%);
   opacity: 0.22;
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.7), 0 0 4px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.7),
+    0 0 4px rgba(0, 0, 0, 0.5);
 }
 
 .inlay-dot.single {
@@ -79,7 +81,9 @@
   position: relative;
   height: 48px;
   align-items: center;
-  transition: opacity 0.2s ease, background-color 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .string-row.dimmed .string-wire {
@@ -124,7 +128,9 @@
 
 .string-row.focused .string-wire {
   background: linear-gradient(#fde68a 0%, #f59e0b 65%, #b45309 100%);
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.5), 0 2px 3px rgba(0, 0, 0, 0.7);
+  box-shadow:
+    0 0 10px rgba(245, 158, 11, 0.5),
+    0 2px 3px rgba(0, 0, 0, 0.7);
 }
 
 @keyframes stringPluck {
@@ -169,7 +175,7 @@
 }
 
 .fret-cell::before {
-  content: "";
+  content: '';
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -201,7 +207,9 @@
   opacity: 0;
   transform: scale(0.7);
   pointer-events: none;
-  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  transition:
+    opacity 0.16s ease,
+    transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.15);
   white-space: nowrap;
 }
 
@@ -229,7 +237,9 @@
   background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
   color: #0f131a;
   border: 2px solid #fef3c7;
-  box-shadow: 0 0 18px var(--amber-glow), 0 4px 10px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 0 18px var(--amber-glow),
+    0 4px 10px rgba(0, 0, 0, 0.5);
   z-index: 5;
 }
 
@@ -238,7 +248,9 @@
   background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
   color: #fff;
   border: 2px solid #e0f2fe;
-  box-shadow: 0 0 16px var(--cyan-glow), 0 4px 10px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 0 16px var(--cyan-glow),
+    0 4px 10px rgba(0, 0, 0, 0.5);
   z-index: 5;
 }
 
@@ -299,7 +311,11 @@
   transform: translateX(-50%);
   background: var(--color-ink-muted);
   opacity: 0.4;
-  transition: left 0.065s linear, background-color 0.14s ease, box-shadow 0.14s ease, opacity 0.15s ease;
+  transition:
+    left 0.065s linear,
+    background-color 0.14s ease,
+    box-shadow 0.14s ease,
+    opacity 0.15s ease;
 }
 
 .meter-needle.active {
@@ -308,7 +324,9 @@
 
 .meter-needle.in-tune {
   background: #6ee7b7;
-  box-shadow: 0 0 12px var(--color-emerald), 0 0 4px #fff;
+  box-shadow:
+    0 0 12px var(--color-emerald),
+    0 0 4px #fff;
 }
 
 .meter-needle.close {

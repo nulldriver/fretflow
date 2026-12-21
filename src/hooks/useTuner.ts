@@ -49,7 +49,7 @@ function formatSignedCents(cents: number): string {
 function makeIdleReadout(
   mode: TunerMode,
   preset: TuningPresetId,
-  statusText?: string
+  statusText?: string,
 ): TunerReadout {
   const presetInfo = TUNING_PRESET_MAP[preset];
   return {
@@ -152,7 +152,7 @@ export function useTuner({
         statusText: statusMessage ?? 'Mic paused. Tap Start Mic to resume.',
       }));
     },
-    [resetNeedleDom]
+    [resetNeedleDom],
   );
 
   // Sync idle label when preset or mode changes while not listening
@@ -249,10 +249,8 @@ export function useTuner({
                 ? targets[resolvedIdx].shortName
                 : formatPitchClass(analysis.pc, accidentalRef.current);
 
-            const flatCue =
-              analysis.cents < -5 ? (analysis.cents < -15 ? 'far' : 'warn') : 'none';
-            const sharpCue =
-              analysis.cents > 5 ? (analysis.cents > 15 ? 'far' : 'warn') : 'none';
+            const flatCue = analysis.cents < -5 ? (analysis.cents < -15 ? 'far' : 'warn') : 'none';
+            const sharpCue = analysis.cents > 5 ? (analysis.cents > 15 ? 'far' : 'warn') : 'none';
 
             const statusText = analysis.isInTune
               ? 'In tune!'
@@ -275,10 +273,7 @@ export function useTuner({
             });
           }
         }
-      } else if (
-        lastReadingAtRef.current > 0 &&
-        now - lastReadingAtRef.current > HOLD_READING_MS
-      ) {
+      } else if (lastReadingAtRef.current > 0 && now - lastReadingAtRef.current > HOLD_READING_MS) {
         lastReadingAtRef.current = 0;
         smootherRef.current.reset();
         prevTargetMidiRef.current = null;
@@ -368,7 +363,7 @@ export function useTuner({
         }));
       }
     },
-    [lockedIndex, preset]
+    [lockedIndex, preset],
   );
 
   const playChromaticReference = useCallback(
@@ -381,7 +376,7 @@ export function useTuner({
         statusText: `Playing ${label}4 (${note.freq.toFixed(1)} Hz) reference tone.`,
       }));
     },
-    [accidentalStyle]
+    [accidentalStyle],
   );
 
   const enableAutoString = useCallback(() => {

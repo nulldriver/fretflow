@@ -1,0 +1,6 @@
+dist/
+package-lock.json
+.stitch/
+CHANGELOG.md
+LICENSE
+NOTICE

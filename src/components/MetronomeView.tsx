@@ -51,15 +51,15 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
     <div className="flex flex-col gap-4" aria-label="Dedicated Metronome">
       {/* Metronome Settings Toolbar */}
       <section
-        className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-md border border-white/8 bg-surface px-4 py-2.5 dark:border-white/8 dark:bg-surface"
+        className="bg-surface dark:bg-surface flex flex-wrap items-center justify-between gap-x-5 gap-y-3 rounded-md border border-white/8 px-4 py-2.5 dark:border-white/8"
         aria-label="Metronome Settings"
       >
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[0.73rem] font-semibold tracking-[0.02em] text-ink-muted dark:text-ink-muted">
+          <span className="text-ink-muted dark:text-ink-muted text-[0.73rem] font-semibold tracking-[0.02em]">
             Time
           </span>
           <div
-            className="inline-flex gap-0.5 rounded-sm border border-white/8 bg-recessed p-[3px] dark:border-white/8 dark:bg-recessed"
+            className="bg-recessed dark:bg-recessed inline-flex gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
             role="group"
             aria-label="Time Signature"
           >
@@ -70,10 +70,10 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
                   key={sig.id}
                   type="button"
                   onClick={() => onChangeTimeSig(sig.id)}
-                  className={`whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold transition-all ${
+                  className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
                     active
-                      ? 'bg-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:bg-elevated dark:text-ink-primary'
-                      : 'bg-transparent text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary'
+                      ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
                   }`}
                 >
                   {sig.id}
@@ -82,11 +82,11 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
             })}
           </div>
 
-          <span className="ml-1.5 text-[0.73rem] font-semibold tracking-[0.02em] text-ink-muted dark:text-ink-muted">
+          <span className="text-ink-muted dark:text-ink-muted ml-1.5 text-[0.73rem] font-semibold tracking-[0.02em]">
             Subdivision
           </span>
           <div
-            className="inline-flex gap-0.5 rounded-sm border border-white/8 bg-recessed p-[3px] dark:border-white/8 dark:bg-recessed"
+            className="bg-recessed dark:bg-recessed inline-flex gap-0.5 rounded-sm border border-white/8 p-[3px] dark:border-white/8"
             role="group"
             aria-label="Subdivision"
           >
@@ -97,10 +97,10 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={() => onChangeSubdivision(opt.value)}
-                  className={`whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold transition-all ${
+                  className={`rounded-[6px] px-2.5 py-1 text-[0.78rem] font-semibold whitespace-nowrap transition-all ${
                     active
-                      ? 'bg-elevated text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] dark:bg-elevated dark:text-ink-primary'
-                      : 'bg-transparent text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary'
+                      ? 'bg-elevated text-ink-primary dark:bg-elevated dark:text-ink-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'text-ink-secondary hover:text-ink-primary dark:text-ink-secondary dark:hover:text-ink-primary bg-transparent'
                   }`}
                 >
                   {opt.label}
@@ -117,7 +117,7 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
           className={`rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
             accentBeat1
               ? 'border-emerald/55 bg-emerald/15 text-emerald dark:border-emerald/55 dark:bg-emerald/15 dark:text-emerald'
-              : 'border-white/8 bg-elevated text-ink-secondary hover:border-white/16 hover:text-ink-primary dark:border-white/8 dark:bg-elevated dark:text-ink-secondary'
+              : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary border-white/8 hover:border-white/16 dark:border-white/8'
           }`}
         >
           Accent Beat 1
@@ -126,7 +126,7 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
 
       {/* Main Metronome Stage */}
       <section
-        className={`flex flex-col gap-6 rounded-lg border bg-surface px-7 pt-7 pb-6.5 shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all dark:bg-surface ${
+        className={`bg-surface dark:bg-surface flex flex-col gap-6 rounded-lg border px-7 pt-7 pb-6.5 shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all ${
           isRunning
             ? 'border-emerald/55 shadow-[0_14px_40px_rgba(0,0,0,0.32),0_0_32px_rgba(16,185,129,0.12)]'
             : 'border-emerald/25'
@@ -157,7 +157,7 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
             <button
               type="button"
               onClick={onTapTempo}
-              className="rounded-[10px] border border-white/16 bg-elevated px-4 py-2.75 text-[0.88rem] font-semibold text-ink-primary transition-all hover:border-white/28 hover:bg-hover dark:border-white/16 dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover"
+              className="bg-elevated text-ink-primary hover:bg-hover dark:bg-elevated dark:text-ink-primary dark:hover:bg-hover rounded-[10px] border border-white/16 px-4 py-2.75 text-[0.88rem] font-semibold transition-all hover:border-white/28 dark:border-white/16"
             >
               Tap Tempo
             </button>
@@ -166,7 +166,7 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
           <p
             role="status"
             aria-live="polite"
-            className="m-0 text-[0.84rem] text-ink-secondary dark:text-ink-secondary"
+            className="text-ink-secondary dark:text-ink-secondary m-0 text-[0.84rem]"
           >
             {isRunning
               ? `Playing ${bpm} BPM in ${timeSignature}.`
@@ -177,14 +177,14 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
         {/* BPM Hero Readout & Steppers */}
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="flex items-baseline gap-3.5">
-            <span className="font-mono text-[3.4rem] font-extrabold leading-none tracking-[-0.04em] text-ink-primary dark:text-ink-primary">
+            <span className="text-ink-primary dark:text-ink-primary font-mono text-[3.4rem] leading-none font-extrabold tracking-[-0.04em]">
               {bpm}
             </span>
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-[0.78rem] font-bold tracking-[0.08em] text-emerald dark:text-emerald">
+              <span className="text-emerald dark:text-emerald font-mono text-[0.78rem] font-bold tracking-[0.08em]">
                 BPM
               </span>
-              <span className="text-[0.88rem] font-semibold text-ink-secondary dark:text-ink-secondary">
+              <span className="text-ink-secondary dark:text-ink-secondary text-[0.88rem] font-semibold">
                 {tempoMarking} · {timeSignature}
               </span>
             </div>
@@ -196,7 +196,7 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
                 key={delta}
                 type="button"
                 onClick={() => onStepBpm(delta)}
-                className="rounded-[9px] border border-white/16 bg-elevated px-3.5 py-2 font-mono text-[0.84rem] font-bold text-ink-primary transition-all hover:border-emerald hover:bg-emerald/14 hover:text-emerald dark:border-white/16 dark:bg-elevated dark:text-ink-primary"
+                className="bg-elevated text-ink-primary hover:border-emerald hover:bg-emerald/14 hover:text-emerald dark:bg-elevated dark:text-ink-primary rounded-[9px] border border-white/16 px-3.5 py-2 font-mono text-[0.84rem] font-bold transition-all dark:border-white/16"
               >
                 {delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`}
               </button>
@@ -206,7 +206,7 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
 
         {/* BPM Slider */}
         <div className="flex items-center gap-3.5">
-          <span className="min-w-[34px] font-mono text-[0.74rem] text-ink-muted dark:text-ink-muted">
+          <span className="text-ink-muted dark:text-ink-muted min-w-[34px] font-mono text-[0.74rem]">
             {BPM_MIN}
           </span>
           <input
@@ -218,7 +218,7 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
             onChange={(e) => onSetBpm(Number(e.target.value))}
             className="bpm-slider h-1.5 flex-1 cursor-pointer"
           />
-          <span className="min-w-[34px] text-right font-mono text-[0.74rem] text-ink-muted dark:text-ink-muted">
+          <span className="text-ink-muted dark:text-ink-muted min-w-[34px] text-right font-mono text-[0.74rem]">
             {BPM_MAX}
           </span>
         </div>
@@ -238,10 +238,10 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
                 key={idx}
                 className={`flex h-[54px] items-center justify-center rounded-md border font-mono text-[0.95rem] font-bold transition-all duration-75 ${
                   isAccent
-                    ? '-translate-y-px border-amber-bright bg-gradient-to-br from-amber/28 to-amber/10 text-amber-bright shadow-[0_0_20px_rgba(245,158,11,0.28)]'
+                    ? 'border-amber-bright from-amber/28 to-amber/10 text-amber-bright -translate-y-px bg-gradient-to-br shadow-[0_0_20px_rgba(245,158,11,0.28)]'
                     : active
-                      ? '-translate-y-px border-emerald bg-gradient-to-br from-emerald/28 to-emerald/10 text-ink-primary shadow-[0_0_18px_rgba(16,185,129,0.26)]'
-                      : 'border-white/8 bg-recessed text-ink-muted dark:border-white/8 dark:bg-recessed dark:text-ink-muted'
+                      ? 'border-emerald from-emerald/28 to-emerald/10 text-ink-primary -translate-y-px bg-gradient-to-br shadow-[0_0_18px_rgba(16,185,129,0.26)]'
+                      : 'bg-recessed text-ink-muted dark:bg-recessed dark:text-ink-muted border-white/8 dark:border-white/8'
                 }`}
               >
                 {idx + 1}
@@ -253,14 +253,14 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
 
       {/* Tempo Presets Deck */}
       <section
-        className="flex flex-col gap-3.5 rounded-lg border border-white/8 bg-surface px-6 py-5 dark:border-white/8 dark:bg-surface"
+        className="bg-surface dark:bg-surface flex flex-col gap-3.5 rounded-lg border border-white/8 px-6 py-5 dark:border-white/8"
         aria-label="Tempo Presets"
       >
         <div>
-          <div className="text-[0.92rem] font-bold text-ink-primary dark:text-ink-primary">
+          <div className="text-ink-primary dark:text-ink-primary text-[0.92rem] font-bold">
             Tempo Presets
           </div>
-          <div className="text-[0.8rem] text-ink-secondary dark:text-ink-secondary">
+          <div className="text-ink-secondary dark:text-ink-secondary text-[0.8rem]">
             Jump to common practice speeds for scales, chord changes, and picking drills.
           </div>
         </div>
@@ -275,8 +275,8 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
                 onClick={() => onSetBpm(preset.bpm)}
                 className={`flex flex-col items-center gap-1 rounded-md border px-2.5 py-3.5 transition-all hover:-translate-y-px ${
                   active
-                    ? 'border-emerald bg-gradient-to-br from-emerald/20 to-emerald/7 text-ink-primary shadow-[0_0_14px_rgba(16,185,129,0.18)]'
-                    : 'border-white/8 bg-recessed text-ink-secondary hover:border-white/16 hover:bg-elevated dark:border-white/8 dark:bg-recessed dark:text-ink-secondary'
+                    ? 'border-emerald from-emerald/20 to-emerald/7 text-ink-primary bg-gradient-to-br shadow-[0_0_14px_rgba(16,185,129,0.18)]'
+                    : 'bg-recessed text-ink-secondary hover:bg-elevated dark:bg-recessed dark:text-ink-secondary border-white/8 hover:border-white/16 dark:border-white/8'
                 }`}
               >
                 <span
@@ -286,10 +286,10 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
                 >
                   {preset.name}
                 </span>
-                <span className="text-[1.35rem] font-extrabold tracking-[-0.02em] text-ink-primary dark:text-ink-primary">
+                <span className="text-ink-primary dark:text-ink-primary text-[1.35rem] font-extrabold tracking-[-0.02em]">
                   {preset.bpm}
                 </span>
-                <span className="font-mono text-[0.72rem] text-ink-muted dark:text-ink-muted">
+                <span className="text-ink-muted dark:text-ink-muted font-mono text-[0.72rem]">
                   {preset.description}
                 </span>
               </button>
