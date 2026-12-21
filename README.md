@@ -56,3 +56,7 @@ Then open `http://127.0.0.1:8000` in your browser.
 - `theory.js` — Standard tuning pitch/frequency calculations, YIN pitch detection & temporal smoothing, enharmonic formatting, and non-repeating shuffled decks
 - `audio.js` — Web Audio API plucked guitar string synthesizer, microphone tuner input conditioning, metronome click synthesis, and feedback cues
 - `app.js` — Fretboard state renderer, live guitar tuner engine, Web Audio metronome scheduler, Learn Mode flash timer engine, and Test Mode quiz logic
+
+## License
+
+This project is licensed under the [Apache License 2.0](LICENSE).

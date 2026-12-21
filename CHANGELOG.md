@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added the [Apache License 2.0](LICENSE), [NOTICE](NOTICE), and project license metadata.
+
 ## [2.0.0] - 2026-12-20
 
 ### Added
