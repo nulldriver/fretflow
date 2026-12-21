@@ -1,28 +1,30 @@
-// Web Audio API warm plucked guitar string synthesizer & subtle feedback chimes
+// Web Audio API warm plucked guitar string synthesizer, woodblock metronome & mic input chain
+
+export type MetronomeAccentLevel = 'strong' | 'medium' | 'normal' | 'subdivision';
+
+interface AudioContextError extends Error {
+  code?: string;
+}
 
 class GuitarAudioEngine {
-  constructor() {
-    this.ctx = null;
-    this.enabled = true;
-    this.activeVoices = new Set();
-    this._clickNoiseBuf = null;
+  private ctx: AudioContext | null = null;
+  private enabled = true;
+  private readonly activeVoices = new Set<GainNode>();
+  private clickNoiseBuf: AudioBuffer | null = null;
 
-    this._tunerSessionId = 0;
-    this._tunerStream = null;
-    this._tunerSource = null;
-    this._tunerHighpass = null;
-    this._tunerLowpass = null;
-    this._tunerAnalyser = null;
-    this._tunerTimeBuf = null;
-  }
+  private tunerSessionId = 0;
+  private tunerStream: MediaStream | null = null;
+  private tunerSource: MediaStreamAudioSourceNode | null = null;
+  private tunerHighpass: BiquadFilterNode | null = null;
+  private tunerLowpass: BiquadFilterNode | null = null;
+  private tunerAnalyser: AnalyserNode | null = null;
+  private tunerTimeBuf: Float32Array<ArrayBuffer> | null = null;
 
-  /**
-   * Ensures an AudioContext exists and is running so sample-accurate clocks
-   * (such as the metronome scheduler) work even while audio output is muted.
-   */
-  ensureClockContext() {
+  public ensureClockContext(): AudioContext | null {
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
@@ -32,14 +34,14 @@ class GuitarAudioEngine {
     return this.ctx;
   }
 
-  _ensureContext() {
+  private ensureContext(): AudioContext | null {
     if (!this.enabled) return null;
     return this.ensureClockContext();
   }
 
-  _getClickNoiseBuffer(ctx) {
-    if (this._clickNoiseBuf && this._clickNoiseBuf.sampleRate === ctx.sampleRate) {
-      return this._clickNoiseBuf;
+  private getClickNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.clickNoiseBuf && this.clickNoiseBuf.sampleRate === ctx.sampleRate) {
+      return this.clickNoiseBuf;
     }
     const len = Math.max(1, Math.floor(ctx.sampleRate * 0.009));
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -47,20 +49,18 @@ class GuitarAudioEngine {
     for (let i = 0; i < len; i++) {
       data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
     }
-    this._clickNoiseBuf = buf;
+    this.clickNoiseBuf = buf;
     return buf;
   }
 
-  setEnabled(enabled) {
+  public setEnabled(enabled: boolean): void {
     this.enabled = Boolean(enabled);
     if (!this.enabled) {
       this.stopAll();
-    } else {
-      this._ensureContext();
     }
   }
 
-  stopAll() {
+  public stopAll(): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     for (const gain of this.activeVoices) {
@@ -74,23 +74,18 @@ class GuitarAudioEngine {
     this.activeVoices.clear();
   }
 
-  /**
-   * Synthesizes a warm plucked guitar tone at the exact note frequency.
-   */
-  pluck(freq, duration = 1.6) {
-    const ctx = this._ensureContext();
+  public pluck(freq: number, duration = 1.6): void {
+    const ctx = this.ensureContext();
     if (!ctx || !freq) return;
 
     const now = ctx.currentTime;
 
-    // Master voice envelope
     const voiceGain = ctx.createGain();
     voiceGain.gain.setValueAtTime(0.0001, now);
     voiceGain.gain.linearRampToValueAtTime(0.26, now + 0.008);
     voiceGain.gain.exponentialRampToValueAtTime(0.09, now + 0.22);
     voiceGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
 
-    // Dynamic lowpass filter simulating plucked string brightness decaying into warm wood resonance
     const bodyFilter = ctx.createBiquadFilter();
     bodyFilter.type = 'lowpass';
     const peakCutoff = Math.min(freq * 6.5, 5200);
@@ -99,14 +94,12 @@ class GuitarAudioEngine {
     bodyFilter.frequency.exponentialRampToValueAtTime(warmCutoff, now + 0.32);
     bodyFilter.Q.setValueAtTime(1.1, now);
 
-    // Warm body peak around 190Hz
     const resonance = ctx.createBiquadFilter();
     resonance.type = 'peaking';
     resonance.frequency.setValueAtTime(195, now);
     resonance.Q.setValueAtTime(1.4, now);
     resonance.gain.setValueAtTime(3.2, now);
 
-    // Fundamental + natural harmonics
     const osc1 = ctx.createOscillator();
     osc1.type = 'triangle';
     osc1.frequency.setValueAtTime(freq, now);
@@ -128,7 +121,6 @@ class GuitarAudioEngine {
     osc3Gain.gain.setValueAtTime(0.18, now);
     osc3Gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
 
-    // Subtle finger-pluck attack noise transient
     const noiseLen = Math.floor(ctx.sampleRate * 0.018);
     const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
     const data = noiseBuf.getChannelData(0);
@@ -140,7 +132,6 @@ class GuitarAudioEngine {
     const noiseGain = ctx.createGain();
     noiseGain.gain.setValueAtTime(0.09, now);
 
-    // Connect graph
     osc1.connect(bodyFilter);
     osc2.connect(osc2Gain);
     osc2Gain.connect(bodyFilter);
@@ -171,8 +162,8 @@ class GuitarAudioEngine {
     };
   }
 
-  playWrongCue() {
-    const ctx = this._ensureContext();
+  public playWrongCue(): void {
+    const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
@@ -191,23 +182,23 @@ class GuitarAudioEngine {
     osc.stop(now + 0.21);
   }
 
-  /**
-   * Schedules a sample-accurate woodblock-style metronome click at AudioContext time `when`.
-   * accentLevel: 'strong' (Beat 1) | 'medium' (compound pulse e.g. Beat 4 in 6/8) | 'normal'
-   */
-  scheduleMetronomeClick(when, accentLevel = 'normal') {
-    const ctx = this._ensureContext();
+  public scheduleMetronomeClick(
+    when: number | undefined,
+    accentLevel: MetronomeAccentLevel = 'normal'
+  ): void {
+    const ctx = this.ensureContext();
     if (!ctx) return;
 
     const t = Math.max(ctx.currentTime, when ?? ctx.currentTime);
     const isStrong = accentLevel === 'strong';
     const isMedium = accentLevel === 'medium';
+    const isSub = accentLevel === 'subdivision';
 
-    const startFreq = isStrong ? 1140 : isMedium ? 880 : 740;
-    const endFreq = isStrong ? 680 : isMedium ? 540 : 460;
-    const peakGain = isStrong ? 0.34 : isMedium ? 0.24 : 0.18;
-    const decayDur = isStrong ? 0.046 : isMedium ? 0.04 : 0.035;
-    const snapLevel = isStrong ? 0.11 : isMedium ? 0.075 : 0.05;
+    const startFreq = isStrong ? 1140 : isMedium ? 880 : isSub ? 620 : 740;
+    const endFreq = isStrong ? 680 : isMedium ? 540 : isSub ? 400 : 460;
+    const peakGain = isStrong ? 0.34 : isMedium ? 0.24 : isSub ? 0.11 : 0.18;
+    const decayDur = isStrong ? 0.046 : isMedium ? 0.04 : isSub ? 0.025 : 0.035;
+    const snapLevel = isStrong ? 0.11 : isMedium ? 0.075 : isSub ? 0.03 : 0.05;
 
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.0001, t);
@@ -216,7 +207,7 @@ class GuitarAudioEngine {
 
     const toneFilter = ctx.createBiquadFilter();
     toneFilter.type = 'lowpass';
-    toneFilter.frequency.setValueAtTime(isStrong ? 3200 : 2500, t);
+    toneFilter.frequency.setValueAtTime(isStrong ? 3200 : isSub ? 1900 : 2500, t);
     toneFilter.Q.setValueAtTime(1.1, t);
 
     const osc = ctx.createOscillator();
@@ -224,13 +215,12 @@ class GuitarAudioEngine {
     osc.frequency.setValueAtTime(startFreq, t);
     osc.frequency.exponentialRampToValueAtTime(endFreq, t + 0.024);
 
-    // Crisp percussive woodblock attack snap
     const noiseSrc = ctx.createBufferSource();
-    noiseSrc.buffer = this._getClickNoiseBuffer(ctx);
+    noiseSrc.buffer = this.getClickNoiseBuffer(ctx);
 
     const snapFilter = ctx.createBiquadFilter();
     snapFilter.type = 'bandpass';
-    snapFilter.frequency.setValueAtTime(isStrong ? 2600 : 2100, t);
+    snapFilter.frequency.setValueAtTime(isStrong ? 2600 : isSub ? 1700 : 2100, t);
     snapFilter.Q.setValueAtTime(1.5, t);
 
     const snapGain = ctx.createGain();
@@ -258,33 +248,32 @@ class GuitarAudioEngine {
     };
   }
 
-  isTunerMicActive() {
-    return Boolean(this._tunerAnalyser && this._tunerStream);
+  public isTunerMicActive(): boolean {
+    return Boolean(this.tunerAnalyser && this.tunerStream);
   }
 
-  /**
-   * Opens a raw instrument-friendly microphone stream (disabling voice AGC/noise suppression
-   * so sustained guitar notes are not gated out) through a 52 Hz–1400 Hz bandpass chain
-   * into a 4096-sample time-domain AnalyserNode. Never routes mic audio to speakers.
-   */
-  async startTunerMic({ onEnded } = {}) {
+  public async startTunerMic({
+    onEnded,
+  }: { onEnded?: () => void } = {}): Promise<{ cancelled: boolean; sampleRate?: number }> {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-      const err = new Error('Microphone input is not supported in this browser or context.');
+      const err: AudioContextError = new Error(
+        'Microphone input is not supported in this browser or context.'
+      );
       err.code = 'MIC_UNSUPPORTED';
       throw err;
     }
 
     this.stopTunerMic();
-    const sessionId = ++this._tunerSessionId;
+    const sessionId = ++this.tunerSessionId;
 
     const ctx = this.ensureClockContext();
     if (!ctx) {
-      const err = new Error('Web Audio API is unavailable.');
+      const err: AudioContextError = new Error('Web Audio API is unavailable.');
       err.code = 'AUDIO_CTX_UNAVAILABLE';
       throw err;
     }
 
-    let stream;
+    let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -294,18 +283,16 @@ class GuitarAudioEngine {
         },
       });
     } catch (err) {
-      if (err?.name === 'OverconstrainedError' || err?.name === 'TypeError') {
+      const domErr = err as { name?: string };
+      if (domErr?.name === 'OverconstrainedError' || domErr?.name === 'TypeError') {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } else {
         throw err;
       }
     }
 
-    // Guard against cancellation while permission prompt was open
-    if (sessionId !== this._tunerSessionId) {
-      for (const track of stream.getTracks()) {
-        track.stop();
-      }
+    if (sessionId !== this.tunerSessionId) {
+      for (const track of stream.getTracks()) track.stop();
       return { cancelled: true };
     }
 
@@ -317,10 +304,8 @@ class GuitarAudioEngine {
       }
     }
 
-    if (sessionId !== this._tunerSessionId) {
-      for (const track of stream.getTracks()) {
-        track.stop();
-      }
+    if (sessionId !== this.tunerSessionId) {
+      for (const track of stream.getTracks()) track.stop();
       return { cancelled: true };
     }
 
@@ -344,13 +329,13 @@ class GuitarAudioEngine {
     highpass.connect(lowpass);
     lowpass.connect(analyser);
 
-    this._tunerStream = stream;
-    this._tunerSource = source;
-    this._tunerHighpass = highpass;
-    this._tunerLowpass = lowpass;
-    this._tunerAnalyser = analyser;
-    if (!this._tunerTimeBuf || this._tunerTimeBuf.length !== analyser.fftSize) {
-      this._tunerTimeBuf = new Float32Array(analyser.fftSize);
+    this.tunerStream = stream;
+    this.tunerSource = source;
+    this.tunerHighpass = highpass;
+    this.tunerLowpass = lowpass;
+    this.tunerAnalyser = analyser;
+    if (!this.tunerTimeBuf || this.tunerTimeBuf.length !== analyser.fftSize) {
+      this.tunerTimeBuf = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
     }
 
     const primaryTrack = stream.getAudioTracks()[0];
@@ -358,7 +343,7 @@ class GuitarAudioEngine {
       primaryTrack.addEventListener(
         'ended',
         () => {
-          if (this._tunerSessionId === sessionId) {
+          if (this.tunerSessionId === sessionId) {
             this.stopTunerMic();
             onEnded();
           }
@@ -370,27 +355,27 @@ class GuitarAudioEngine {
     return { cancelled: false, sampleRate: ctx.sampleRate };
   }
 
-  readTunerSamples() {
-    if (!this._tunerAnalyser || !this._tunerTimeBuf || !this.ctx) return null;
+  public readTunerSamples(): { samples: Float32Array; sampleRate: number } | null {
+    if (!this.tunerAnalyser || !this.tunerTimeBuf || !this.ctx) return null;
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
       return null;
     }
-    this._tunerAnalyser.getFloatTimeDomainData(this._tunerTimeBuf);
+    this.tunerAnalyser.getFloatTimeDomainData(this.tunerTimeBuf);
     return {
-      samples: this._tunerTimeBuf,
+      samples: this.tunerTimeBuf,
       sampleRate: this.ctx.sampleRate,
     };
   }
 
-  stopTunerMic() {
-    this._tunerSessionId += 1;
+  public stopTunerMic(): void {
+    this.tunerSessionId += 1;
 
     for (const node of [
-      this._tunerSource,
-      this._tunerHighpass,
-      this._tunerLowpass,
-      this._tunerAnalyser,
+      this.tunerSource,
+      this.tunerHighpass,
+      this.tunerLowpass,
+      this.tunerAnalyser,
     ]) {
       if (node) {
         try {
@@ -401,8 +386,8 @@ class GuitarAudioEngine {
       }
     }
 
-    if (this._tunerStream) {
-      for (const track of this._tunerStream.getTracks()) {
+    if (this.tunerStream) {
+      for (const track of this.tunerStream.getTracks()) {
         try {
           track.stop();
         } catch {
@@ -411,11 +396,11 @@ class GuitarAudioEngine {
       }
     }
 
-    this._tunerStream = null;
-    this._tunerSource = null;
-    this._tunerHighpass = null;
-    this._tunerLowpass = null;
-    this._tunerAnalyser = null;
+    this.tunerStream = null;
+    this.tunerSource = null;
+    this.tunerHighpass = null;
+    this.tunerLowpass = null;
+    this.tunerAnalyser = null;
   }
 }
 

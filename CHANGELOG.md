@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-20
+
+### Added
+
+- Dedicated **Tuner** view with multi-tuning presets (**Standard**, **Drop D**, **Half-Step Down (E♭)**, and **Open G**), **Guitar Strings** and **Chromatic** modes, Auto String detection, 12-note chromatic reference grid, live mic input meter, and real-time YIN pitch detection.
+- Dedicated **Metronome** view with **Quarter**, **Eighth**, and **Triplet** subdivisions, **Accent Beat 1** toggle, visual beat pads, **Tap Tempo**, `40–220 BPM` slider with `−5` / `−1` / `+1` / `+5` steppers, and quick **Tempo Presets** (**Largo** through **Presto**).
+- Hash-based view routing (`#/learn`, `#/test`, `#/tuner`, `#/metronome`) with background metronome playback across tabs and pulsing live status indicator in the header.
+- Synced Stitch v2 prototype assets and extracted style guide in `.stitch/`.
+
+### Changed
+
+- Redesigned the UI from the Stitch **FretFlow — Clickable Prototype (Clean & Intuitive)** with unified 4-tab navigation (**Learn**, **Test**, **Tuner**, **Metronome**), streamlined note filter toolbar, and inline string-focus toggles (`1`–`6` and `All 6`) directly on the fretboard.
+- Simplified **Learn Mode** pace and active-recall delay controls from logarithmic detent sliders to crisp preset pills (**Flash Pace**: `5s`, `3s`, `1.7s`, `1s`, `.65s`; **Recall Delay**: `Off`, `1.5s`, `2.5s`, `4s`).
+- Migrated frontend architecture from vanilla HTML5/CSS/JS to **React 19 + Vite + TypeScript + Tailwind CSS v4** while keeping Web Audio synthesis, YIN pitch detection, `ShuffledDeck` randomization, and `localStorage` preferences intact.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added
@@ -20,5 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Responsive layouts for tablet and phone viewports, welcome onboarding modal with Help button, Feedback dialog with GitHub issue templates, and GitHub Actions workflow for GitHub Pages deployment.
 - Extracted Stitch design system (`.stitch/DESIGN.md`), project metadata (`.stitch/metadata.json`), and static UI state snapshots for v2 design iteration.
 
-[unreleased]: https://github.com/nulldriver/fretflow/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/nulldriver/fretflow/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/nulldriver/fretflow/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/nulldriver/fretflow/releases/tag/v1.0.0

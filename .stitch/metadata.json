@@ -1,43 +1,92 @@
 {
-  "projectId": "8994930656622037110",
-  "title": "FretFlow",
+  "projectId": "5458473738645841598",
+  "title": "FretFlow v2",
+  "deviceType": "DESKTOP",
+  "Last Sync Time": "2026-12-21T01:36:00Z",
   "screens": [
     {
-      "screenId": "6733343350591708388",
-      "title": "/",
-      "deviceType": "DESKTOP"
+      "screenId": "node_890128094190942964",
+      "title": "FretFlow — Clickable Prototype (Clean & Intuitive)",
+      "sourceScreen": "projects/5458473738645841598/screens/node_890128094190942964",
+      "localFile": ".stitch/designs/clickable-prototype.html",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1024,
+      "x": 1101,
+      "y": 2492,
+      "activeTarget": true
     },
     {
-      "screenId": "16544427959086497738",
-      "title": "/test/fret-to-note",
-      "deviceType": "DESKTOP"
+      "screenId": "node_16742144491992790171",
+      "title": "FretFlow (Clean & Intuitive)",
+      "sourceScreen": "projects/5458473738645841598/screens/node_16742144491992790171",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1024,
+      "x": 1101,
+      "y": 1268
     },
     {
-      "screenId": "14361576761970984847",
-      "title": "/test/note-to-fret",
-      "deviceType": "DESKTOP"
+      "screenId": "node_3311598776671847393",
+      "title": "FretFlow — Test: Fret → Note (Clean & Intuitive)",
+      "sourceScreen": "projects/5458473738645841598/screens/node_3311598776671847393",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1024,
+      "x": 2481,
+      "y": 1268
     },
     {
-      "screenId": "14072805086012849123",
-      "title": "/tuner",
-      "deviceType": "DESKTOP"
+      "screenId": "node_5785994062245689644",
+      "title": "FretFlow — Test: Note → Fret (Clean & Intuitive)",
+      "sourceScreen": "projects/5458473738645841598/screens/node_5785994062245689644",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1024,
+      "x": 3861,
+      "y": 1268
     },
     {
-      "screenId": "6365463899896617951",
-      "title": "/metronome",
-      "deviceType": "DESKTOP"
+      "screenId": "node_2037889387276988989",
+      "title": "FretFlow — Tuner (Clean & Intuitive)",
+      "sourceScreen": "projects/5458473738645841598/screens/node_2037889387276988989",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1024,
+      "x": 5241,
+      "y": 1268
     },
     {
-      "screenId": "15621087660765473145",
-      "title": "/peek",
-      "deviceType": "DESKTOP"
+      "screenId": "node_3898714758250402274",
+      "title": "FretFlow — Metronome (Clean & Intuitive)",
+      "sourceScreen": "projects/5458473738645841598/screens/node_3898714758250402274",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1024,
+      "x": 6621,
+      "y": 1268
+    },
+    {
+      "screenId": "node_3312403349349516473",
+      "title": "FretFlow — Peek Notes (Clean & Intuitive)",
+      "sourceScreen": "projects/5458473738645841598/screens/node_3312403349349516473",
+      "deviceType": "DESKTOP",
+      "width": 1280,
+      "height": 1024,
+      "x": 8001,
+      "y": 1268
     }
   ],
   "designSystem": {
     "assetId": "003a22b2f2de4a20b01c6ae71ae6d498",
     "primaryColor": "#f59e0b",
     "secondaryColor": "#38bdf8",
+    "successColor": "#10b981",
+    "dangerColor": "#f43f5e",
     "backgroundColor": "#0b0e14",
-    "fontFamily": "INTER"
+    "surfaceColor": "#121722",
+    "elevatedColor": "#181f2e",
+    "fontFamily": "Inter",
+    "monoFontFamily": "JetBrains Mono"
   }
 }

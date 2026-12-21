@@ -1,0 +1,286 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FilterToolbar } from './components/FilterToolbar';
+import { FretboardStage } from './components/FretboardStage';
+import { LearnDeck } from './components/LearnDeck';
+import { MetronomeView } from './components/MetronomeView';
+import { QuickGuideModal } from './components/QuickGuideModal';
+import { TestDeck } from './components/TestDeck';
+import { TopBar } from './components/TopBar';
+import { TunerView } from './components/TunerView';
+import type { AppView } from './data/presets';
+import type { FretNote } from './engine/theory';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { useLearnDrill } from './hooks/useLearnDrill';
+import { useMetronome } from './hooks/useMetronome';
+import { usePersistentPrefs } from './hooks/usePersistentPrefs';
+import { useQuiz } from './hooks/useQuiz';
+import { useTuner } from './hooks/useTuner';
+
+export interface AppProps {
+  readonly initialView?: AppView;
+}
+
+function parseHashView(fallback: AppView): AppView {
+  const hash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+  if (hash === 'test' || hash === 'tuner' || hash === 'metronome' || hash === 'learn') {
+    return hash;
+  }
+  return fallback;
+}
+
+export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
+  const { prefs, updatePrefs } = usePersistentPrefs();
+  const [activeView, setActiveView] = useState<AppView>(() => parseHashView(initialView));
+  const [peekNotes, setPeekNotes] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(() => !prefs.hasSeenWelcome);
+
+  const needleRef = useRef<HTMLDivElement | null>(null);
+  const levelFillRef = useRef<HTMLDivElement | null>(null);
+
+  const learn = useLearnDrill({
+    selectedStrings: prefs.selectedStrings,
+    noteFilter: prefs.noteFilter,
+    includeOpen: prefs.includeOpen,
+    flashDurationMs: prefs.flashDurationMs,
+    recallMs: prefs.recallMs,
+  });
+
+  const quiz = useQuiz({
+    selectedStrings: prefs.selectedStrings,
+    noteFilter: prefs.noteFilter,
+    includeOpen: prefs.includeOpen,
+    accidentalStyle: prefs.accidentalStyle,
+    quizType: prefs.quizType,
+    active: activeView === 'test',
+  });
+
+  const tuner = useTuner({
+    preset: prefs.tunerPreset,
+    mode: prefs.tunerMode,
+    accidentalStyle: prefs.accidentalStyle,
+    needleRef,
+    levelFillRef,
+  });
+
+  const handleBpmChange = useCallback(
+    (metroBpm: number) => {
+      updatePrefs({ metroBpm });
+    },
+    [updatePrefs]
+  );
+
+  const metronome = useMetronome({
+    bpm: prefs.metroBpm,
+    timeSignature: prefs.metroTimeSig,
+    subdivision: prefs.metroSubdiv,
+    accentBeat1: prefs.metroAccentBeat1,
+    onBpmChange: handleBpmChange,
+  });
+
+  const handleSelectView = useCallback(
+    (nextView: AppView) => {
+      if (nextView !== 'learn' && learn.drill.isRunning) {
+        learn.stop();
+      }
+      if (nextView !== 'tuner' && tuner.isListening) {
+        tuner.stopMic();
+      }
+      setActiveView(nextView);
+      const nextHash = `#/${nextView}`;
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash);
+      }
+    },
+    [learn, tuner]
+  );
+
+  // Sync browser back/forward hash navigation
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = parseHashView('learn');
+      handleSelectView(next);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [handleSelectView]);
+
+  const handleToggleString = useCallback(
+    (stringNumber: number) => {
+      const current = new Set(prefs.selectedStrings);
+      if (current.has(stringNumber)) {
+        if (current.size <= 1) return;
+        current.delete(stringNumber);
+      } else {
+        current.add(stringNumber);
+      }
+      updatePrefs({ selectedStrings: Array.from(current) });
+    },
+    [prefs.selectedStrings, updatePrefs]
+  );
+
+  const handleSelectAllStrings = useCallback(() => {
+    updatePrefs({ selectedStrings: [1, 2, 3, 4, 5, 6] });
+  }, [updatePrefs]);
+
+  const handleFretClick = useCallback(
+    (note: FretNote) => {
+      if (activeView === 'test') {
+        quiz.submitFretAnswer(note.fret, note.stringNumber);
+      } else {
+        learn.inspectFret(note);
+      }
+    },
+    [activeView, learn, quiz]
+  );
+
+  const handleCloseHelp = useCallback(() => {
+    setHelpOpen(false);
+    if (!prefs.hasSeenWelcome) {
+      updatePrefs({ hasSeenWelcome: true });
+    }
+  }, [prefs.hasSeenWelcome, updatePrefs]);
+
+  useKeyboardShortcuts({
+    activeView,
+    dialogOpen: helpOpen,
+    testAnswered: Boolean(quiz.question?.answered),
+    onToggleLearn: learn.toggleRun,
+    onStepLearn: learn.stepNext,
+    onNextQuiz: quiz.nextQuestion,
+    onToggleTunerMic: tuner.toggleMic,
+    onToggleMetronome: metronome.toggleRunning,
+  });
+
+  const isFretboardView = activeView === 'learn' || activeView === 'test';
+
+  return (
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-6 pt-5 pb-9">
+      <TopBar
+        activeView={activeView}
+        soundEnabled={prefs.soundEnabled}
+        metronomeRunning={metronome.isRunning}
+        tunerListening={tuner.isListening}
+        onSelectView={handleSelectView}
+        onToggleSound={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
+        onOpenHelp={() => setHelpOpen(true)}
+      />
+
+      {isFretboardView && (
+        <main className="flex flex-col gap-4">
+          <FilterToolbar
+            noteFilter={prefs.noteFilter}
+            accidentalStyle={prefs.accidentalStyle}
+            includeOpen={prefs.includeOpen}
+            peekNotes={peekNotes}
+            peekDisabled={activeView === 'test'}
+            onChangeNoteFilter={(noteFilter) => updatePrefs({ noteFilter })}
+            onChangeAccidental={(accidentalStyle) => updatePrefs({ accidentalStyle })}
+            onToggleIncludeOpen={() => updatePrefs({ includeOpen: !prefs.includeOpen })}
+            onTogglePeek={() => setPeekNotes((prev) => !prev)}
+          />
+
+          <FretboardStage
+            mode={activeView}
+            selectedStrings={prefs.selectedStrings}
+            noteFilter={prefs.noteFilter}
+            accidentalStyle={prefs.accidentalStyle}
+            includeOpen={prefs.includeOpen}
+            peekNotes={peekNotes}
+            learnRunning={learn.drill.isRunning}
+            learnPhase={learn.drill.phase}
+            learnActiveNote={learn.drill.activeNote}
+            quizQuestion={quiz.question}
+            pluckedStringNumber={
+              activeView === 'test' ? quiz.pluckedStringNumber : learn.drill.pluckedStringNumber
+            }
+            pluckSeq={activeView === 'test' ? quiz.pluckSeq : learn.drill.pluckSeq}
+            onToggleString={handleToggleString}
+            onSelectAllStrings={handleSelectAllStrings}
+            onFretClick={handleFretClick}
+          />
+
+          {activeView === 'learn' ? (
+            <LearnDeck
+              drill={learn.drill}
+              accidentalStyle={prefs.accidentalStyle}
+              flashDurationMs={prefs.flashDurationMs}
+              recallMs={prefs.recallMs}
+              onToggleRun={learn.toggleRun}
+              onStepNext={learn.stepNext}
+              onChangeFlashPace={(flashDurationMs) => updatePrefs({ flashDurationMs })}
+              onChangeRecallDelay={(recallMs) => updatePrefs({ recallMs })}
+            />
+          ) : (
+            <TestDeck
+              quizType={prefs.quizType}
+              question={quiz.question}
+              stats={quiz.stats}
+              noteFilter={prefs.noteFilter}
+              accidentalStyle={prefs.accidentalStyle}
+              includeOpen={prefs.includeOpen}
+              onChangeQuizType={(quizType) => updatePrefs({ quizType })}
+              onSubmitNote={quiz.submitNoteAnswer}
+              onSubmitFret={(fret) => quiz.submitFretAnswer(fret)}
+              onReplayTone={quiz.replayTone}
+              onNextQuestion={quiz.nextQuestion}
+              onResetStats={quiz.resetStats}
+            />
+          )}
+        </main>
+      )}
+
+      {activeView === 'tuner' && (
+        <main>
+          <TunerView
+            preset={prefs.tunerPreset}
+            mode={prefs.tunerMode}
+            accidentalStyle={prefs.accidentalStyle}
+            isListening={tuner.isListening}
+            isStarting={tuner.isStarting}
+            autoString={tuner.autoString}
+            lockedIndex={tuner.lockedIndex}
+            tunedKeys={tuner.tunedKeys}
+            readout={tuner.readout}
+            needleRef={needleRef}
+            levelFillRef={levelFillRef}
+            onChangePreset={(tunerPreset) => {
+              tuner.resetLockForPreset();
+              updatePrefs({ tunerPreset });
+            }}
+            onChangeMode={(tunerMode) => updatePrefs({ tunerMode })}
+            onToggleMic={tuner.toggleMic}
+            onEnableAutoString={tuner.enableAutoString}
+            onSelectStringCard={tuner.selectStringTarget}
+            onSelectChromaticCard={tuner.playChromaticReference}
+          />
+        </main>
+      )}
+
+      {activeView === 'metronome' && (
+        <main>
+          <MetronomeView
+            bpm={prefs.metroBpm}
+            timeSignature={prefs.metroTimeSig}
+            subdivision={prefs.metroSubdiv}
+            accentBeat1={prefs.metroAccentBeat1}
+            isRunning={metronome.isRunning}
+            activeBeatIndex={metronome.activeBeatIndex}
+            onToggleRun={metronome.toggleRunning}
+            onTapTempo={metronome.tapTempo}
+            onSetBpm={metronome.setBpm}
+            onStepBpm={metronome.stepBpm}
+            onChangeTimeSig={(metroTimeSig) => updatePrefs({ metroTimeSig })}
+            onChangeSubdivision={(metroSubdiv) => updatePrefs({ metroSubdiv })}
+            onToggleAccentBeat1={() =>
+              updatePrefs({ metroAccentBeat1: !prefs.metroAccentBeat1 })
+            }
+          />
+        </main>
+      )}
+
+      <QuickGuideModal open={helpOpen} onClose={handleCloseHelp} />
+    </div>
+  );
+};
+
+export default App;

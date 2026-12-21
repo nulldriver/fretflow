@@ -1,0 +1,35 @@
+{
+  "source": "projects/5458473738645841598/screens/node_890128094190942964",
+  "title": "FretFlow — Clickable Prototype (Clean & Intuitive)",
+  "colors": {
+    "bgCanvas": "#0b0e14",
+    "bgSurface": "#121722",
+    "bgElevated": "#181f2e",
+    "bgHover": "#20293d",
+    "bgRecessed": "#0d111a",
+    "borderSubtle": "rgba(255, 255, 255, 0.08)",
+    "borderStrong": "rgba(255, 255, 255, 0.16)",
+    "textPrimary": "#f3f6fc",
+    "textSecondary": "#9aa6be",
+    "textMuted": "#8c9ab5",
+    "amber": "#f59e0b",
+    "amberBright": "#fbbf24",
+    "amberGlow": "rgba(245, 158, 11, 0.28)",
+    "cyan": "#38bdf8",
+    "cyanGlow": "rgba(56, 189, 248, 0.28)",
+    "emerald": "#10b981",
+    "emeraldGlow": "rgba(16, 185, 129, 0.32)",
+    "coral": "#f43f5e",
+    "coralGlow": "rgba(244, 63, 94, 0.3)"
+  },
+  "typography": {
+    "fontSans": "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+    "fontMono": "'JetBrains Mono', ui-monospace, monospace"
+  },
+  "borderRadius": {
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "pill": "9999px"
+  }
+}

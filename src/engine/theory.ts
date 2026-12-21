@@ -1,49 +1,162 @@
-// Guitar fretboard note definitions, pitch math, and shuffled deck utilities
+// Guitar fretboard note definitions, pitch math, YIN pitch detection, and shuffled deck utilities
 
-export const PITCH_CLASSES = [
-  { pc: 0, sharp: 'C',  flat: 'C',  both: 'C',     isNatural: true },
+export type NoteFilter = 'all' | 'naturals' | 'accidentals' | 'markers';
+export type AccidentalStyle = 'sharp' | 'flat';
+export type TunerMode = 'guitar' | 'chromatic';
+export type TunerStatus = 'in-tune' | 'flat' | 'sharp';
+
+export interface PitchClassInfo {
+  readonly pc: number;
+  readonly sharp: string;
+  readonly flat: string;
+  readonly both: string;
+  readonly isNatural: boolean;
+  readonly asciiSharp?: string;
+  readonly asciiFlat?: string;
+}
+
+export interface GuitarString {
+  readonly number: number;
+  readonly id: string;
+  readonly shortName: string;
+  readonly label: string;
+  readonly openNote: string;
+  readonly openMidi: number;
+  readonly thickness: number;
+  readonly wound: boolean;
+}
+
+export interface FretNote {
+  readonly stringNumber: number;
+  readonly stringLabel: string;
+  readonly stringShort: string;
+  readonly fret: number;
+  readonly midi: number;
+  readonly pc: number;
+  readonly octave: number;
+  readonly freq: number;
+  readonly isNatural: boolean;
+  readonly sharp: string;
+  readonly flat: string;
+  readonly both: string;
+}
+
+export interface TunerStringTarget {
+  readonly stringNumber: number;
+  readonly shortName: string;
+  readonly label: string;
+  readonly ordinal: string;
+  readonly midi: number;
+  readonly pc: number;
+  readonly octave: number;
+  readonly freq: number;
+  readonly displayName: string;
+}
+
+export interface YinWorkBuffers {
+  centered: Float32Array;
+  diff: Float32Array;
+  cmndf: Float32Array;
+}
+
+export interface YinDetectionResult {
+  readonly freq: number | null;
+  readonly rms: number;
+  readonly confidence: number;
+}
+
+export interface TunerAnalysisResult {
+  readonly freq: number;
+  readonly targetFreq: number;
+  readonly targetMidi: number;
+  readonly pc: number;
+  readonly octave: number;
+  readonly cents: number;
+  readonly clampedCents: number;
+  readonly isOutOfScale: boolean;
+  readonly status: TunerStatus;
+  readonly isInTune: boolean;
+  readonly isClose: boolean;
+  readonly stringNumber: number | null;
+  readonly stringLabel: string | null;
+  readonly stringShort: string | null;
+  readonly heardMidi: number;
+  readonly heardPc: number;
+  readonly heardOctave: number;
+}
+
+export interface DeckDraw<T> {
+  readonly item: T;
+  readonly indexInRound: number;
+  readonly totalInRound: number;
+  readonly round: number;
+}
+
+export const PITCH_CLASSES: readonly PitchClassInfo[] = [
+  { pc: 0, sharp: 'C', flat: 'C', both: 'C', isNatural: true },
   { pc: 1, sharp: 'C♯', flat: 'D♭', both: 'C♯/D♭', isNatural: false, asciiSharp: 'C#', asciiFlat: 'Db' },
-  { pc: 2, sharp: 'D',  flat: 'D',  both: 'D',     isNatural: true },
+  { pc: 2, sharp: 'D', flat: 'D', both: 'D', isNatural: true },
   { pc: 3, sharp: 'D♯', flat: 'E♭', both: 'D♯/E♭', isNatural: false, asciiSharp: 'D#', asciiFlat: 'Eb' },
-  { pc: 4, sharp: 'E',  flat: 'E',  both: 'E',     isNatural: true },
-  { pc: 5, sharp: 'F',  flat: 'F',  both: 'F',     isNatural: true },
+  { pc: 4, sharp: 'E', flat: 'E', both: 'E', isNatural: true },
+  { pc: 5, sharp: 'F', flat: 'F', both: 'F', isNatural: true },
   { pc: 6, sharp: 'F♯', flat: 'G♭', both: 'F♯/G♭', isNatural: false, asciiSharp: 'F#', asciiFlat: 'Gb' },
-  { pc: 7, sharp: 'G',  flat: 'G',  both: 'G',     isNatural: true },
+  { pc: 7, sharp: 'G', flat: 'G', both: 'G', isNatural: true },
   { pc: 8, sharp: 'G♯', flat: 'A♭', both: 'G♯/A♭', isNatural: false, asciiSharp: 'G#', asciiFlat: 'Ab' },
-  { pc: 9, sharp: 'A',  flat: 'A',  both: 'A',     isNatural: true },
+  { pc: 9, sharp: 'A', flat: 'A', both: 'A', isNatural: true },
   { pc: 10, sharp: 'A♯', flat: 'B♭', both: 'A♯/B♭', isNatural: false, asciiSharp: 'A#', asciiFlat: 'Bb' },
-  { pc: 11, sharp: 'B',  flat: 'B',  both: 'B',     isNatural: true },
+  { pc: 11, sharp: 'B', flat: 'B', both: 'B', isNatural: true },
 ];
 
 // Ordered top-to-bottom as viewed on a standard fretboard diagram (1st string High e -> 6th string Low E)
-export const STRINGS = [
+export const STRINGS: readonly GuitarString[] = [
   { number: 1, id: 's1', shortName: 'e', label: '1st · High e', openNote: 'E', openMidi: 64, thickness: 1.35, wound: false },
-  { number: 2, id: 's2', shortName: 'B', label: '2nd · B',      openNote: 'B', openMidi: 59, thickness: 1.7,  wound: false },
-  { number: 3, id: 's3', shortName: 'G', label: '3rd · G',      openNote: 'G', openMidi: 55, thickness: 2.1,  wound: false },
-  { number: 4, id: 's4', shortName: 'D', label: '4th · D',      openNote: 'D', openMidi: 50, thickness: 2.6,  wound: true },
-  { number: 5, id: 's5', shortName: 'A', label: '5th · A',      openNote: 'A', openMidi: 45, thickness: 3.1,  wound: true },
-  { number: 6, id: 's6', shortName: 'E', label: '6th · Low E',  openNote: 'E', openMidi: 40, thickness: 3.65, wound: true },
+  { number: 2, id: 's2', shortName: 'B', label: '2nd · B', openNote: 'B', openMidi: 59, thickness: 1.7, wound: false },
+  { number: 3, id: 's3', shortName: 'G', label: '3rd · G', openNote: 'G', openMidi: 55, thickness: 2.1, wound: false },
+  { number: 4, id: 's4', shortName: 'D', label: '4th · D', openNote: 'D', openMidi: 50, thickness: 2.6, wound: true },
+  { number: 5, id: 's5', shortName: 'A', label: '5th · A', openNote: 'A', openMidi: 45, thickness: 3.1, wound: true },
+  { number: 6, id: 's6', shortName: 'E', label: '6th · Low E', openNote: 'E', openMidi: 40, thickness: 3.65, wound: true },
 ];
 
 // Selector order from 6th string (Low E) to 1st string (High e), matching how guitarists usually learn strings
-export const STRINGS_LOW_TO_HIGH = [...STRINGS].reverse();
+export const STRINGS_LOW_TO_HIGH: readonly GuitarString[] = [...STRINGS].reverse();
 
 export const MAX_FRET = 12;
-export const INLAY_SINGLE_FRETS = [3, 5, 7, 9];
-export const INLAY_DOUBLE_FRETS = [12];
-export const MARKER_FRETS = new Set([...INLAY_SINGLE_FRETS, ...INLAY_DOUBLE_FRETS]);
+export const INLAY_SINGLE_FRETS: readonly number[] = [3, 5, 7, 9];
+export const INLAY_DOUBLE_FRETS: readonly number[] = [12];
+export const MARKER_FRETS: ReadonlySet<number> = new Set([...INLAY_SINGLE_FRETS, ...INLAY_DOUBLE_FRETS]);
 
-export function getStringByNumber(stringNumber) {
+export function ordinal(n: number): string {
+  if (n === 1) return '1st';
+  if (n === 2) return '2nd';
+  if (n === 3) return '3rd';
+  return `${n}th`;
+}
+
+export function getTempoMarking(bpm: number): string {
+  if (bpm < 60) return 'Largo';
+  if (bpm < 76) return 'Adagio';
+  if (bpm < 96) return 'Andante';
+  if (bpm < 120) return 'Moderato';
+  if (bpm < 156) return 'Allegro';
+  if (bpm < 176) return 'Vivace';
+  return 'Presto';
+}
+
+export function midiToFreq(midi: number): number {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+export function getStringByNumber(stringNumber: number): GuitarString | undefined {
   return STRINGS.find((s) => s.number === Number(stringNumber));
 }
 
-export function getNoteAt(stringNumber, fret) {
+export function getNoteAt(stringNumber: number, fret: number): FretNote | null {
   const str = getStringByNumber(stringNumber);
   if (!str) return null;
   const midi = str.openMidi + fret;
   const pc = ((midi % 12) + 12) % 12;
   const octave = Math.floor(midi / 12) - 1;
-  const freq = 440 * Math.pow(2, (midi - 69) / 12);
+  const freq = midiToFreq(midi);
   const pitchInfo = PITCH_CLASSES[pc];
 
   return {
@@ -62,7 +175,7 @@ export function getNoteAt(stringNumber, fret) {
   };
 }
 
-export function formatPitchClass(pc, accidentalStyle = 'sharp') {
+export function formatPitchClass(pc: number, accidentalStyle: AccidentalStyle | 'both' = 'sharp'): string {
   const info = PITCH_CLASSES[((pc % 12) + 12) % 12];
   if (info.isNatural) return info.sharp;
   if (accidentalStyle === 'flat') return info.flat;
@@ -70,18 +183,21 @@ export function formatPitchClass(pc, accidentalStyle = 'sharp') {
   return info.sharp;
 }
 
-export function formatNote(note, accidentalStyle = 'sharp') {
+export function formatNote(note: Pick<FretNote, 'pc'>, accidentalStyle: AccidentalStyle | 'both' = 'sharp'): string {
   return formatPitchClass(note.pc, accidentalStyle);
 }
 
-/**
- * Returns all valid frets on a given string matching a pitch class,
- * respecting whether Fret 0 (Open) is included in the active range.
- * For example, if includeOpen is true, E on the 6th string matches both fret 0 and fret 12.
- */
-export function getMatchingFretsOnString(stringNumber, targetPc, includeOpen = true) {
+export function formatFretLabel(fret: number): string {
+  return fret === 0 ? 'Open (Fret 0)' : `Fret ${fret}`;
+}
+
+export function getMatchingFretsOnString(
+  stringNumber: number,
+  targetPc: number,
+  includeOpen = true
+): number[] {
   const minFret = includeOpen ? 0 : 1;
-  const matches = [];
+  const matches: number[] = [];
   for (let fret = minFret; fret <= MAX_FRET; fret++) {
     const note = getNoteAt(stringNumber, fret);
     if (note && note.pc === targetPc) {
@@ -91,25 +207,24 @@ export function getMatchingFretsOnString(stringNumber, targetPc, includeOpen = t
   return matches;
 }
 
-/**
- * Builds the candidate pool of fretboard positions for the active string selection and filters.
- * selectedStrings: iterable of string numbers (1..6)
- * selectedString: legacy single-string number (1..6) or 'all', used when selectedStrings is omitted
- * noteFilter: 'all' | 'naturals' | 'accidentals' | 'markers'
- * includeOpen: boolean (whether Fret 0 is included alongside Frets 1..12)
- */
-export function buildNotePool({ selectedStrings, selectedString = 6, noteFilter = 'all', includeOpen = true }) {
-  const targets = new Set(
-    selectedStrings ?? (selectedString === 'all' ? STRINGS.map((str) => str.number) : [Number(selectedString)])
-  );
-
+export function buildNotePool({
+  selectedStrings,
+  noteFilter = 'all',
+  includeOpen = true,
+}: {
+  selectedStrings: Iterable<number>;
+  noteFilter?: NoteFilter;
+  includeOpen?: boolean;
+}): FretNote[] {
+  const targets = new Set(selectedStrings);
   const minFret = includeOpen ? 0 : 1;
-  const pool = [];
+  const pool: FretNote[] = [];
 
   for (const str of STRINGS_LOW_TO_HIGH) {
     if (!targets.has(str.number)) continue;
     for (let fret = minFret; fret <= MAX_FRET; fret++) {
       const note = getNoteAt(str.number, fret);
+      if (!note) continue;
       if (noteFilter === 'naturals' && !note.isNatural) continue;
       if (noteFilter === 'accidentals' && note.isNatural) continue;
       if (noteFilter === 'markers' && !MARKER_FRETS.has(fret)) continue;
@@ -119,19 +234,16 @@ export function buildNotePool({ selectedStrings, selectedString = 6, noteFilter 
   return pool;
 }
 
-/**
- * Parses typed user note input (e.g. "F#", "gb", "c♯", "bb", "a") into pitch class 0..11, or null if invalid.
- */
-export function parseNoteInput(raw) {
+export function parseNoteInput(raw: string): number | null {
   if (!raw || typeof raw !== 'string') return null;
   const cleaned = raw.trim().replace(/\s+/g, '');
   if (!cleaned) return null;
 
   const letter = cleaned[0].toUpperCase();
-  const baseMap = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const baseMap: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   if (!(letter in baseMap)) return null;
 
-  let pc = baseMap[letter];
+  const pc = baseMap[letter];
   const rest = cleaned.slice(1);
   if (rest === '') return pc;
   if (rest === '#' || rest === '♯' || rest.toLowerCase() === 's') {
@@ -143,29 +255,35 @@ export function parseNoteInput(raw) {
   return null;
 }
 
-/**
- * Shuffled deck that guarantees every item in the pool is visited once per cycle
- * in random order without back-to-back repeats across cycle boundaries.
- */
-export class ShuffledDeck {
-  constructor(items = []) {
+export class ShuffledDeck<T extends { readonly stringNumber: number; readonly fret: number }> {
+  private source: T[] = [];
+  private queue: T[] = [];
+  private lastKey: string | null = null;
+  public round = 1;
+  public indexInRound = 0;
+
+  constructor(items: readonly T[] = []) {
     this.setItems(items);
   }
 
-  setItems(items) {
+  public get length(): number {
+    return this.source.length;
+  }
+
+  public setItems(items: readonly T[]): void {
     this.source = [...items];
     this.queue = [];
     this.lastKey = null;
     this.round = 1;
     this.indexInRound = 0;
-    this._refill(true);
+    this.refill(true);
   }
 
-  _itemKey(item) {
+  private itemKey(item: T): string {
     return `${item.stringNumber}:${item.fret}`;
   }
 
-  _refill(isInitial = false) {
+  private refill(isInitial = false): void {
     if (this.source.length === 0) {
       this.queue = [];
       return;
@@ -175,8 +293,7 @@ export class ShuffledDeck {
       const j = Math.floor(Math.random() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
-    // Prevent consecutive identical item across cycle boundary when pool has > 1 item
-    if (copy.length > 1 && this.lastKey && this._itemKey(copy[0]) === this.lastKey) {
+    if (copy.length > 1 && this.lastKey && this.itemKey(copy[0]) === this.lastKey) {
       const swapIdx = 1 + Math.floor(Math.random() * (copy.length - 1));
       [copy[0], copy[swapIdx]] = [copy[swapIdx], copy[0]];
     }
@@ -187,14 +304,14 @@ export class ShuffledDeck {
     this.indexInRound = 0;
   }
 
-  next() {
+  public next(): DeckDraw<T> | null {
     if (this.source.length === 0) return null;
     if (this.queue.length === 0) {
-      this._refill(false);
+      this.refill(false);
     }
-    const item = this.queue.shift();
+    const item = this.queue.shift()!;
     this.indexInRound += 1;
-    this.lastKey = this._itemKey(item);
+    this.lastKey = this.itemKey(item);
     return {
       item,
       indexInRound: this.indexInRound,
@@ -207,17 +324,18 @@ export class ShuffledDeck {
 /* ================= GUITAR TUNER & PITCH DETECTION ================= */
 
 export const TUNER_A4_HZ = 440;
-export const TUNER_MIN_FREQ = 55; // A1, comfortably below E2 (82.41 Hz) while rejecting mains hum
+export const TUNER_MIN_FREQ = 55; // A1, comfortably below E2 (82.41 Hz) and D2 (73.42 Hz)
 export const TUNER_MAX_FREQ = 1200; // Above 22nd fret on High e
 export const TUNER_IN_TUNE_CENTS = 5;
 export const TUNER_CLOSE_CENTS = 15;
 
-export const OPEN_STRING_TARGETS = STRINGS_LOW_TO_HIGH.map((str) => {
-  const open = getNoteAt(str.number, 0);
+export const OPEN_STRING_TARGETS: readonly TunerStringTarget[] = STRINGS_LOW_TO_HIGH.map((str) => {
+  const open = getNoteAt(str.number, 0)!;
   return {
     stringNumber: str.number,
     shortName: str.shortName,
     label: str.label,
+    ordinal: ordinal(str.number),
     midi: open.midi,
     pc: open.pc,
     octave: open.octave,
@@ -226,10 +344,7 @@ export const OPEN_STRING_TARGETS = STRINGS_LOW_TO_HIGH.map((str) => {
   };
 });
 
-/**
- * Allocates reusable typed-array scratch buffers for zero-GC real-time YIN pitch detection.
- */
-export function createYinWorkBuffers(bufferSize = 4096) {
+export function createYinWorkBuffers(bufferSize = 4096): YinWorkBuffers {
   const half = Math.ceil(bufferSize / 2) + 2;
   return {
     centered: new Float32Array(bufferSize),
@@ -238,30 +353,25 @@ export function createYinWorkBuffers(bufferSize = 4096) {
   };
 }
 
-/**
- * Time-domain YIN monophonic fundamental pitch detector (de Cheveigné & Kawahara, 2002).
- * Accurately resolves guitar fundamentals (including Low E2 = 82.41 Hz with strong harmonics
- * or attenuated fundamental on laptop/phone mics) without octave jumping.
- */
 export function detectPitchYin(
-  samples,
-  sampleRate,
+  samples: Float32Array,
+  sampleRate: number,
   {
     minFreq = TUNER_MIN_FREQ,
     maxFreq = TUNER_MAX_FREQ,
     rmsThreshold = 0.0065,
     yinThreshold = 0.15,
     maxYinFallback = 0.3,
-    workBuffers = null,
+    workBuffers = null as YinWorkBuffers | null,
   } = {}
-) {
-  const n = samples?.length ?? 0;
+): YinDetectionResult {
+  const n = samples.length;
   if (!n || !sampleRate || n < 64) {
     return { freq: null, rms: 0, confidence: 0 };
   }
 
   const centered =
-    workBuffers?.centered && workBuffers.centered.length >= n
+    workBuffers && workBuffers.centered.length >= n
       ? workBuffers.centered
       : new Float32Array(n);
 
@@ -291,11 +401,11 @@ export function detectPitchYin(
 
   const needed = tauMax + 2;
   const diff =
-    workBuffers?.diff && workBuffers.diff.length >= needed
+    workBuffers && workBuffers.diff.length >= needed
       ? workBuffers.diff
       : new Float32Array(needed);
   const cmndf =
-    workBuffers?.cmndf && workBuffers.cmndf.length >= needed
+    workBuffers && workBuffers.cmndf.length >= needed
       ? workBuffers.cmndf
       : new Float32Array(needed);
 
@@ -314,7 +424,6 @@ export function detectPitchYin(
     cmndf[tau] = runningSum > 0 ? (sumSq * tau) / runningSum : 1;
   }
 
-  // Step 4: Absolute threshold — first dip below yinThreshold prevents sub-octave errors
   let bestTau = -1;
   for (let tau = tauMin; tau < tauMax; tau++) {
     if (cmndf[tau] < yinThreshold) {
@@ -326,7 +435,6 @@ export function detectPitchYin(
     }
   }
 
-  // Fallback: pick earliest interior local minimum near global minimum if still periodic
   if (bestTau === -1) {
     let globalMinVal = Infinity;
     for (let tau = tauMin; tau < tauMax; tau++) {
@@ -355,7 +463,6 @@ export function detectPitchYin(
     return { freq: null, rms, confidence: 0 };
   }
 
-  // Step 5: Parabolic interpolation around bestTau on raw difference function
   let refinedTau = bestTau;
   if (bestTau > 1 && bestTau < tauMax) {
     const s0 = diff[bestTau - 1];
@@ -379,19 +486,16 @@ export function detectPitchYin(
   return { freq, rms, confidence };
 }
 
-/**
- * Maps a detected frequency (Hz) to either the target guitar string (Standard EADGBE,
- * auto-detected or manually locked) or nearest chromatic semitone, returning cents deviation.
- */
 export function analyzeTunerPitch(
-  freq,
+  freq: number,
   {
-    tuningMode = 'guitar',
-    lockedString = null,
-    prevTargetMidi = null,
-    prevStringNumber = null,
+    tuningMode = 'guitar' as TunerMode,
+    lockedString = null as number | null,
+    prevTargetMidi = null as number | null,
+    prevStringNumber = null as number | null,
+    targets = OPEN_STRING_TARGETS as readonly TunerStringTarget[],
   } = {}
-) {
+): TunerAnalysisResult | null {
   if (!Number.isFinite(freq) || freq <= 0) return null;
 
   const midiFloat = 69 + 12 * Math.log2(freq / TUNER_A4_HZ);
@@ -399,11 +503,11 @@ export function analyzeTunerPitch(
   const heardPc = ((heardMidi % 12) + 12) % 12;
   const heardOctave = Math.floor(heardMidi / 12) - 1;
 
-  let targetMidi;
-  let targetFreq;
-  let pc;
-  let octave;
-  let targetString = null;
+  let targetMidi: number;
+  let targetFreq: number;
+  let pc: number;
+  let octave: number;
+  let targetString: TunerStringTarget | null = null;
 
   if (tuningMode === 'chromatic') {
     if (prevTargetMidi !== null && Math.abs(midiFloat - prevTargetMidi) <= 0.55) {
@@ -414,32 +518,32 @@ export function analyzeTunerPitch(
     targetFreq = TUNER_A4_HZ * Math.pow(2, (targetMidi - 69) / 12);
     pc = ((targetMidi % 12) + 12) % 12;
     octave = Math.floor(targetMidi / 12) - 1;
-    targetString = OPEN_STRING_TARGETS.find((s) => s.midi === targetMidi) || null;
+    targetString = targets.find((s) => s.midi === targetMidi) ?? null;
   } else {
     if (lockedString !== null) {
-      targetString =
-        OPEN_STRING_TARGETS.find((s) => s.stringNumber === Number(lockedString)) || null;
+      targetString = targets.find((s) => s.stringNumber === Number(lockedString)) ?? null;
     }
-    if (!targetString) {
-      let best = OPEN_STRING_TARGETS[0];
+    if (!targetString && targets.length > 0) {
+      let best = targets[0];
       let bestDist = Math.abs(midiFloat - best.midi);
-      for (let i = 1; i < OPEN_STRING_TARGETS.length; i++) {
-        const candidate = OPEN_STRING_TARGETS[i];
+      for (let i = 1; i < targets.length; i++) {
+        const candidate = targets[i];
         const dist = Math.abs(midiFloat - candidate.midi);
         if (dist < bestDist) {
           best = candidate;
           bestDist = dist;
         }
       }
-      // Hysteresis prevents string flicker halfway between two adjacent open strings
       if (prevStringNumber !== null && best.stringNumber !== prevStringNumber) {
-        const prevTarget = OPEN_STRING_TARGETS.find((s) => s.stringNumber === prevStringNumber);
+        const prevTarget = targets.find((s) => s.stringNumber === prevStringNumber);
         if (prevTarget && Math.abs(midiFloat - prevTarget.midi) - bestDist < 0.18) {
           best = prevTarget;
         }
       }
       targetString = best;
     }
+
+    if (!targetString) return null;
 
     targetMidi = targetString.midi;
     targetFreq = targetString.freq;
@@ -451,7 +555,7 @@ export function analyzeTunerPitch(
   const clampedCents = Math.max(-50, Math.min(50, cents));
   const absCents = Math.abs(cents);
   const isInTune = absCents <= TUNER_IN_TUNE_CENTS;
-  const status = isInTune ? 'in-tune' : cents < 0 ? 'flat' : 'sharp';
+  const status: TunerStatus = isInTune ? 'in-tune' : cents < 0 ? 'flat' : 'sharp';
 
   return {
     freq,
@@ -474,25 +578,27 @@ export function analyzeTunerPitch(
   };
 }
 
-/**
- * Filters single-frame transient pitch spikes via 5-sample median + 2-frame jump confirmation
- * and applies exponential smoothing for a responsive, jitter-free tuner needle.
- */
 export class TunerPitchSmoother {
+  private readonly windowSize: number;
+  private readonly maxAgeMs: number;
+  private readonly alpha: number;
+  private history: Array<{ midi: number; timeMs: number }> = [];
+  private smoothedMidi: number | null = null;
+  private pendingJumpMidi: number | null = null;
+
   constructor({ windowSize = 5, maxAgeMs = 260, alpha = 0.32 } = {}) {
     this.windowSize = windowSize;
     this.maxAgeMs = maxAgeMs;
     this.alpha = alpha;
-    this.reset();
   }
 
-  reset() {
+  public reset(): void {
     this.history = [];
     this.smoothedMidi = null;
     this.pendingJumpMidi = null;
   }
 
-  push(freq, nowMs = performance.now()) {
+  public push(freq: number, nowMs = performance.now()): number | null {
     if (!Number.isFinite(freq) || freq <= 0) return null;
 
     const midi = 69 + 12 * Math.log2(freq / TUNER_A4_HZ);
@@ -500,7 +606,6 @@ export class TunerPitchSmoother {
 
     if (this.smoothedMidi !== null && Math.abs(midi - this.smoothedMidi) > 1.8) {
       if (this.pendingJumpMidi !== null && Math.abs(midi - this.pendingJumpMidi) < 0.7) {
-        // Confirmed new note/string pluck — snap immediately without sluggish needle travel
         this.history = [{ midi, timeMs: nowMs }];
         this.smoothedMidi = midi;
         this.pendingJumpMidi = null;
