@@ -8,6 +8,10 @@ updates:
     commit-message:
       prefix: 'chore(deps)'
     groups:
+      vite:
+        patterns:
+          - 'vite'
+          - '@vitejs/*'
       minor-and-patch:
         update-types:
           - 'minor'
