@@ -339,6 +339,7 @@ jobs:
       GIT_DEFAULT_HASH: sha256
     steps:
       - name: Fetch latest gh-pages snapshot
+        id: snapshot
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -350,19 +351,107 @@ jobs:
           git -C _gh_pages remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git -C _gh_pages fetch --no-tags --depth=1 origin gh-pages
           git -C _gh_pages checkout -B gh-pages FETCH_HEAD
+          echo "sha=$(git -C _gh_pages rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           rm -rf _gh_pages/.git
 
       - name: Configure GitHub Pages
+        id: pages
         uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
+        id: upload
         uses: actions/upload-pages-artifact@v5
         with:
           path: '_gh_pages'
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+          GH_PAGES_SHA: ${{ steps.snapshot.outputs.sha }}
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+
+          DEPLOYMENT_ID=""
+          TERMINAL_STATE="false"
+
+          cancel_pending_deployment() {
+            if [ -n "$DEPLOYMENT_ID" ] && [ "$TERMINAL_STATE" != "true" ]; then
+              echo "Cancelling pending Pages deployment ${DEPLOYMENT_ID}..."
+              curl -fsSL -X POST \
+                -H "Accept: application/vnd.github+json" \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -H "X-GitHub-Api-Version: 2022-11-28" \
+                "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages/deployments/${DEPLOYMENT_ID}/cancel" >/dev/null || true
+            fi
+          }
+          trap cancel_pending_deployment EXIT INT TERM
+
+          OIDC_TOKEN=$(curl -fsSL \
+            -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}" | jq -r '.value')
+
+          PAYLOAD=$(jq -n \
+            --argjson artifact_id "$ARTIFACT_ID" \
+            --arg pages_build_version "$GH_PAGES_SHA" \
+            --arg oidc_token "$OIDC_TOKEN" \
+            '{artifact_id: $artifact_id, pages_build_version: $pages_build_version, oidc_token: $oidc_token}')
+
+          CREATE_RESP=$(curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages/deployments")
+
+          DEPLOYMENT_ID=$(printf '%s' "$CREATE_RESP" | jq -r '.id')
+          PAGE_URL=$(printf '%s' "$CREATE_RESP" | jq -r '.page_url // empty')
+          if [ -z "$PAGE_URL" ]; then
+            PAGE_URL="$BASE_URL"
+          fi
+          echo "Created Pages deployment ${DEPLOYMENT_ID} (pages_build_version=${GH_PAGES_SHA})"
+
+          STATUS_ERRORS=0
+          for attempt in $(seq 1 60); do
+            if ! STATUS_RESP=$(curl -fsSL \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages/deployments/${DEPLOYMENT_ID}"); then
+              STATUS_ERRORS=$((STATUS_ERRORS + 1))
+              echo "::warning::Status poll failed (${STATUS_ERRORS}/10); retrying..."
+              if [ "$STATUS_ERRORS" -ge 10 ]; then
+                echo "::error::Exceeded 10 consecutive status-request errors for deployment ${DEPLOYMENT_ID}"
+                exit 1
+              fi
+              sleep 5
+              continue
+            fi
+
+            STATUS_ERRORS=0
+            STATUS=$(printf '%s' "$STATUS_RESP" | jq -r '.status // "unknown"')
+
+            echo "Deployment status (${attempt}/60): ${STATUS}"
+            case "$STATUS" in
+              succeed)
+                TERMINAL_STATE="true"
+                echo "page_url=${PAGE_URL}" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+              deployment_failed|deployment_content_failed|deployment_perms_error|deployment_lost|deployment_cancelled|invalid_pages_build_version)
+                TERMINAL_STATE="true"
+                echo "::error::GitHub Pages deployment failed with status: ${STATUS}"
+                exit 1
+                ;;
+            esac
+            sleep 5
+          done
+
+          echo "::error::Timed out waiting for GitHub Pages deployment ${DEPLOYMENT_ID}"
+          exit 1
 
       - name: Write deployment summary
         id: summary
