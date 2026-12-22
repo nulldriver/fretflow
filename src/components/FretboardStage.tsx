@@ -203,7 +203,9 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
     return (
       <div
         key={`${stringNumber}-${fret}`}
-        className={`fret-cell${isOpen ? 'open-fret-target' : ''}${clickable ? 'clickable' : ''}`}
+        className={['fret-cell', isOpen && 'open-fret-target', clickable && 'clickable']
+          .filter(Boolean)
+          .join(' ')}
         role={clickable ? 'button' : undefined}
         tabIndex={clickable ? 0 : undefined}
         aria-label={`${ordinal(stringNumber)} string, ${fret === 0 ? 'open' : `fret ${fret}`}`}
@@ -217,7 +219,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
           }
         }}
       >
-        <div className={`note-puck${puck ? `visible ${puck.variant}` : ''}`}>
+        <div className={['note-puck', puck && 'visible', puck?.variant].filter(Boolean).join(' ')}>
           {puck ? puck.label : ''}
         </div>
       </div>
@@ -314,12 +316,17 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
                 return (
                   <div
                     key={isPlucked ? `${str.id}-${pluckSeq}` : str.id}
-                    className={`string-row fret-grid-template ${isFocused ? 'focused' : 'dimmed'}${
-                      isPlucked ? 'plucked' : ''
-                    }`}
+                    className={[
+                      'string-row',
+                      'fret-grid-template',
+                      isFocused ? 'focused' : 'dimmed',
+                      isPlucked && 'plucked',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
                   >
                     <div
-                      className={`string-wire${str.wound ? 'wound' : ''}`}
+                      className={['string-wire', str.wound && 'wound'].filter(Boolean).join(' ')}
                       style={{ '--string-thickness': `${str.thickness}px` } as React.CSSProperties}
                     />
 

@@ -294,7 +294,9 @@ export const TunerView: React.FC<TunerViewProps> = ({
                 {ticks.map((tick, idx) => (
                   <span
                     key={idx}
-                    className={`tuner-tick${tick.kind !== 'minor' ? ` ${tick.kind}` : ''}`}
+                    className={['tuner-tick', tick.kind !== 'minor' && tick.kind]
+                      .filter(Boolean)
+                      .join(' ')}
                     style={{ '--tick-pct': `${tick.pct.toFixed(2)}%` } as React.CSSProperties}
                   />
                 ))}

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added the [Apache License 2.0](LICENSE), [NOTICE](NOTICE), and project license metadata.
 
+### Fixed
+
+- Fixed concatenated CSS class names in the fretboard (and hardened tuner tick classes) that broke wound-string wires, string badge alignment, note puck visibility, clickable fret hover indicators, and string pluck animations after Prettier formatting.
+
 ## [2.0.0] - 2026-12-20
 
 ### Added
