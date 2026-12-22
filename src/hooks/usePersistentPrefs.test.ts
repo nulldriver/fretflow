@@ -24,7 +24,6 @@ describe('usePersistentPrefs', () => {
       selectedStrings: [6],
       noteFilter: 'all',
       accidentalStyle: 'sharp',
-      includeOpen: false,
       soundEnabled: true,
       hasSeenWelcome: false,
       flashDurationMs: 1000,

@@ -18,7 +18,6 @@ export interface FretFlowPrefs {
   readonly selectedStrings: number[];
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
-  readonly includeOpen: boolean;
   readonly soundEnabled: boolean;
   readonly hasSeenWelcome: boolean;
   readonly flashDurationMs: number;
@@ -36,7 +35,6 @@ const DEFAULT_PREFS: FretFlowPrefs = {
   selectedStrings: [6],
   noteFilter: 'all',
   accidentalStyle: 'sharp',
-  includeOpen: false,
   soundEnabled: true,
   hasSeenWelcome: false,
   flashDurationMs: 1000,
@@ -132,7 +130,6 @@ function loadPrefs(): FretFlowPrefs {
       selectedStrings: selectedStrings.length > 0 ? selectedStrings : [6],
       noteFilter,
       accidentalStyle,
-      includeOpen: Boolean(saved.includeOpen),
       soundEnabled: typeof saved.soundEnabled === 'boolean' ? saved.soundEnabled : true,
       hasSeenWelcome: Boolean(saved.hasSeenWelcome),
       flashDurationMs,

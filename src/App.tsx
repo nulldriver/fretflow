@@ -40,7 +40,6 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   const learn = useLearnDrill({
     selectedStrings: prefs.selectedStrings,
     noteFilter: prefs.noteFilter,
-    includeOpen: prefs.includeOpen,
     flashDurationMs: prefs.flashDurationMs,
     recallMs: prefs.recallMs,
   });
@@ -48,7 +47,6 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   const quiz = useQuiz({
     selectedStrings: prefs.selectedStrings,
     noteFilter: prefs.noteFilter,
-    includeOpen: prefs.includeOpen,
     accidentalStyle: prefs.accidentalStyle,
     quizType: prefs.quizType,
     active: activeView === 'test',
@@ -170,12 +168,10 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
           <FilterToolbar
             noteFilter={prefs.noteFilter}
             accidentalStyle={prefs.accidentalStyle}
-            includeOpen={prefs.includeOpen}
             peekNotes={peekNotes}
             peekDisabled={activeView === 'test'}
             onChangeNoteFilter={(noteFilter) => updatePrefs({ noteFilter })}
             onChangeAccidental={(accidentalStyle) => updatePrefs({ accidentalStyle })}
-            onToggleIncludeOpen={() => updatePrefs({ includeOpen: !prefs.includeOpen })}
             onTogglePeek={() => setPeekNotes((prev) => !prev)}
           />
 
@@ -184,7 +180,6 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             selectedStrings={prefs.selectedStrings}
             noteFilter={prefs.noteFilter}
             accidentalStyle={prefs.accidentalStyle}
-            includeOpen={prefs.includeOpen}
             peekNotes={peekNotes}
             learnRunning={learn.drill.isRunning}
             learnPhase={learn.drill.phase}
@@ -217,7 +212,6 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
               stats={quiz.stats}
               noteFilter={prefs.noteFilter}
               accidentalStyle={prefs.accidentalStyle}
-              includeOpen={prefs.includeOpen}
               onChangeQuizType={(quizType) => updatePrefs({ quizType })}
               onSubmitNote={quiz.submitNoteAnswer}
               onSubmitFret={(fret) => quiz.submitFretAnswer(fret)}

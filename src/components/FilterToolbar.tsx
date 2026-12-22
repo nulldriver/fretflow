@@ -5,24 +5,20 @@ import type { AccidentalStyle, NoteFilter } from '../engine/theory';
 export interface FilterToolbarProps {
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
-  readonly includeOpen: boolean;
   readonly peekNotes: boolean;
   readonly peekDisabled: boolean;
   readonly onChangeNoteFilter: (filter: NoteFilter) => void;
   readonly onChangeAccidental: (style: AccidentalStyle) => void;
-  readonly onToggleIncludeOpen: () => void;
   readonly onTogglePeek: () => void;
 }
 
 export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   noteFilter,
   accidentalStyle,
-  includeOpen,
   peekNotes,
   peekDisabled,
   onChangeNoteFilter,
   onChangeAccidental,
-  onToggleIncludeOpen,
   onTogglePeek,
 }) => {
   return (
@@ -82,19 +78,6 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             );
           })}
         </div>
-
-        <button
-          type="button"
-          aria-pressed={includeOpen}
-          onClick={onToggleIncludeOpen}
-          className={`rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
-            includeOpen
-              ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
-              : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
-          }`}
-        >
-          Open (0)
-        </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">

@@ -23,7 +23,6 @@ describe('useQuiz', () => {
         useQuiz({
           selectedStrings: STRING_6,
           noteFilter: 'all',
-          includeOpen: false,
           accidentalStyle: 'sharp',
           quizType: 'fret-to-note',
           active,
@@ -44,7 +43,6 @@ describe('useQuiz', () => {
       useQuiz({
         selectedStrings: STRING_6,
         noteFilter: 'all',
-        includeOpen: false,
         accidentalStyle: 'sharp',
         quizType: 'fret-to-note',
         active: true,
@@ -90,12 +88,11 @@ describe('useQuiz', () => {
     expect(result.current.stats).toEqual({ score: 0, total: 0, streak: 0, bestStreak: 0 });
   });
 
-  it('validates note-to-fret answers including octaves, wrong strings, and open-string filter', () => {
+  it('validates note-to-fret answers including octaves, wrong strings, and open strings', () => {
     const { result } = renderHook(() =>
       useQuiz({
         selectedStrings: STRING_6,
         noteFilter: 'all',
-        includeOpen: true,
         accidentalStyle: 'sharp',
         quizType: 'note-to-fret',
         active: true,
@@ -117,20 +114,19 @@ describe('useQuiz', () => {
     expect(result.current.question?.wasCorrect).toBe(true);
     expect(guitarAudio.pluck).toHaveBeenCalledTimes(1);
 
-    // With includeOpen: false, fret 0 is ignored
-    const closed = renderHook(() =>
+    // Fret 0 (open string) is always accepted as a guess
+    const openGuess = renderHook(() =>
       useQuiz({
         selectedStrings: STRING_6,
         noteFilter: 'all',
-        includeOpen: false,
         accidentalStyle: 'sharp',
         quizType: 'note-to-fret',
         active: true,
       }),
     );
     act(() => {
-      closed.result.current.submitFretAnswer(0, 6);
+      openGuess.result.current.submitFretAnswer(0, 6);
     });
-    expect(closed.result.current.question?.answered).toBe(false);
+    expect(openGuess.result.current.question?.answered).toBe(true);
   });
 });

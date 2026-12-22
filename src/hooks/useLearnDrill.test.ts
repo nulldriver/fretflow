@@ -22,12 +22,11 @@ describe('useLearnDrill', () => {
     vi.useRealTimers();
   });
 
-  it('starts idle with 12 notes for string 6 when open strings are excluded', () => {
+  it('starts idle with 13 notes for string 6 including open strings', () => {
     const { result } = renderHook(() =>
       useLearnDrill({
         selectedStrings: STRING_6,
         noteFilter: 'all',
-        includeOpen: false,
         flashDurationMs: 1000,
         recallMs: 2500,
       }),
@@ -35,7 +34,7 @@ describe('useLearnDrill', () => {
 
     expect(result.current.drill.phase).toBe('idle');
     expect(result.current.drill.isRunning).toBe(false);
-    expect(result.current.drill.totalInRound).toBe(12);
+    expect(result.current.drill.totalInRound).toBe(13);
     expect(result.current.drill.activeNote).toBeNull();
   });
 
@@ -44,7 +43,6 @@ describe('useLearnDrill', () => {
       useLearnDrill({
         selectedStrings: STRING_6,
         noteFilter: 'all',
-        includeOpen: false,
         flashDurationMs: 1000,
         recallMs: 2500,
       }),
@@ -76,7 +74,6 @@ describe('useLearnDrill', () => {
       useLearnDrill({
         selectedStrings: STRING_6,
         noteFilter: 'all',
-        includeOpen: false,
         flashDurationMs: 1000,
         recallMs: 0,
       }),
@@ -95,7 +92,6 @@ describe('useLearnDrill', () => {
       useLearnDrill({
         selectedStrings: STRING_6,
         noteFilter: 'all',
-        includeOpen: false,
         flashDurationMs: 1000,
         recallMs: 2500,
       }),
@@ -122,7 +118,6 @@ describe('useLearnDrill', () => {
       useLearnDrill({
         selectedStrings: STRING_6,
         noteFilter: 'all',
-        includeOpen: false,
         flashDurationMs: 1000,
         recallMs: 2500,
       }),

@@ -23,7 +23,6 @@ export interface FretboardStageProps {
   readonly selectedStrings: readonly number[];
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
-  readonly includeOpen: boolean;
   readonly peekNotes: boolean;
   readonly learnRunning: boolean;
   readonly learnPhase: LearnPhase;
@@ -67,7 +66,6 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
   selectedStrings,
   noteFilter,
   accidentalStyle,
-  includeOpen,
   peekNotes,
   learnRunning,
   learnPhase,
@@ -82,7 +80,6 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
   const isLearn = mode === 'learn';
   const selectedSet = useMemo(() => new Set(selectedStrings), [selectedStrings]);
   const allSelected = selectedStrings.length === STRINGS.length;
-  const minFret = includeOpen ? 0 : 1;
 
   // Compute puck map once per render update
   const puckMap = useMemo(() => {
@@ -92,7 +89,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
     if (isLearn && peekNotes) {
       for (const str of STRINGS) {
         if (!selectedSet.has(str.number)) continue;
-        for (let fret = minFret; fret <= 12; fret++) {
+        for (let fret = 0; fret <= 12; fret++) {
           const note = getNoteAt(str.number, fret);
           if (!note || !passesFilter(note, noteFilter)) continue;
           map.set(`${str.number}:${fret}`, {
@@ -123,11 +120,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
         } else {
           map.set(key, { variant: 'correct', label: formatNote(q.note, accidentalStyle) });
           if (!q.wasCorrect && q.userGuess !== null) {
-            const wrongFrets = getMatchingFretsOnString(
-              q.note.stringNumber,
-              q.userGuess,
-              includeOpen,
-            );
+            const wrongFrets = getMatchingFretsOnString(q.note.stringNumber, q.userGuess);
             for (const wf of wrongFrets) {
               if (wf === q.note.fret) continue;
               map.set(`${q.note.stringNumber}:${wf}`, {
@@ -161,13 +154,11 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
     isLearn,
     peekNotes,
     selectedSet,
-    minFret,
     noteFilter,
     accidentalStyle,
     learnActiveNote,
     learnPhase,
     quizQuestion,
-    includeOpen,
   ]);
 
   const stageHint = useMemo(() => {
@@ -194,8 +185,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
         quizQuestion &&
         !quizQuestion.answered &&
         quizQuestion.direction === 'note-to-fret' &&
-        quizQuestion.note.stringNumber === stringNumber &&
-        fret >= minFret,
+        quizQuestion.note.stringNumber === stringNumber,
       );
     const clickable = canExplore || canGuessFret;
     const puck = puckMap.get(`${stringNumber}:${fret}`);
