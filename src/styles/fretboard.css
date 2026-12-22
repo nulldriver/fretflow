@@ -352,16 +352,16 @@
   box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
 }
 
-.btn-cyan-primary {
-  background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
-  border: 1px solid #7dd3fc;
-  color: #061c2e;
-  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.26);
+.btn-violet-primary {
+  background: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 100%);
+  border: 1px solid #c4b5fd;
+  color: #160b2c;
+  box-shadow: 0 4px 16px rgba(167, 139, 250, 0.28);
 }
 
-.btn-cyan-primary:hover:not(:disabled) {
+.btn-violet-primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.36);
+  box-shadow: 0 6px 20px rgba(167, 139, 250, 0.4);
 }
 
 .btn-emerald-primary {

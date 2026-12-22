@@ -37,7 +37,7 @@ export const APP_TABS: readonly AppTabItem[] = [
   {
     id: 'tuner',
     label: 'Tuner',
-    dotClass: 'bg-cyan shadow-[0_0_8px_var(--color-cyan)]',
+    dotClass: 'bg-violet shadow-[0_0_8px_var(--color-violet)]',
     brandTag: 'Guitar Tuner',
   },
   {

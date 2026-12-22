@@ -164,7 +164,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
               onClick={onEnableAutoString}
               className={`rounded-sm border px-[11px] py-[5px] text-[0.78rem] font-semibold transition-all ${
                 autoString
-                  ? 'border-cyan/50 bg-cyan/13 text-ink-primary dark:border-cyan/50 dark:bg-cyan/13 dark:text-ink-primary'
+                  ? 'border-violet/50 bg-violet/13 text-ink-primary dark:border-violet/50 dark:bg-violet/13 dark:text-ink-primary'
                   : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary border-white/8 hover:border-white/16 dark:border-white/8'
               }`}
             >
@@ -179,7 +179,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
         className={`bg-surface dark:bg-surface flex flex-col gap-6 rounded-lg border px-7 pt-7 pb-6.5 shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all ${
           readout.tuneState === 'in-tune'
             ? 'border-emerald/55 shadow-[0_14px_40px_rgba(0,0,0,0.32),0_0_32px_rgba(16,185,129,0.12)]'
-            : 'border-cyan/25'
+            : 'border-violet/25'
         }`}
         aria-label="Live Pitch Tuner"
       >
@@ -191,7 +191,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
               disabled={isStarting}
               onClick={onToggleMic}
               className={`inline-flex items-center gap-2.25 rounded-[10px] px-5 py-2.75 text-[0.92rem] font-bold transition-all ${
-                isListening ? 'btn-running-stop' : 'btn-cyan-primary'
+                isListening ? 'btn-running-stop' : 'btn-violet-primary'
               }`}
             >
               <span aria-hidden="true">{isListening ? '■' : '▶'}</span>
@@ -215,7 +215,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
               >
                 <div
                   ref={levelFillRef}
-                  className="from-cyan to-emerald h-full w-0 rounded-full bg-gradient-to-r transition-[width] duration-75"
+                  className="from-violet to-emerald h-full w-0 rounded-full bg-gradient-to-r transition-[width] duration-75"
                 />
               </div>
             </div>
@@ -348,7 +348,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
                       : isLocked
                         ? 'border-amber from-amber/18 to-amber/6 text-ink-primary bg-gradient-to-br shadow-[0_0_16px_rgba(245,158,11,0.16)]'
                         : isDetected
-                          ? 'border-cyan bg-cyan/14 text-ink-primary shadow-[0_0_14px_rgba(56,189,248,0.18)]'
+                          ? 'border-violet bg-violet/14 text-ink-primary shadow-[0_0_14px_rgba(167,139,250,0.2)]'
                           : 'bg-recessed text-ink-secondary hover:bg-elevated dark:bg-recessed dark:text-ink-secondary border-white/8 hover:border-white/16 dark:border-white/8'
                   }`}
                 >
@@ -391,7 +391,7 @@ export const TunerView: React.FC<TunerViewProps> = ({
                     isInTune
                       ? 'border-emerald from-emerald/22 to-emerald/8 text-emerald bg-gradient-to-br'
                       : isDetected
-                        ? 'border-cyan bg-cyan/15 text-ink-primary shadow-[0_0_14px_rgba(56,189,248,0.2)]'
+                        ? 'border-violet bg-violet/15 text-ink-primary shadow-[0_0_14px_rgba(167,139,250,0.22)]'
                         : 'bg-recessed text-ink-secondary hover:bg-elevated dark:bg-recessed dark:text-ink-secondary border-white/8 hover:border-white/16 dark:border-white/8'
                   }`}
                 >
