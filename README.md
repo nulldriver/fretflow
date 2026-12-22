@@ -41,7 +41,7 @@ An interactive web application built with **React 19**, **Vite**, **TypeScript**
 
 ### Prerequisites
 
-- **Node.js 22+** (see `.nvmrc`) and **npm**
+- **Node.js 22.22.2+** (`24.15+` or `26+` also supported; see `.nvmrc`) and **npm**
 
 ### Commands
 
