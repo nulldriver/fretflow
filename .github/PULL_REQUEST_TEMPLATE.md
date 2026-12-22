@@ -18,5 +18,6 @@
 - [ ] `npm run lint` passes
 - [ ] `npm run format:check` passes
 - [ ] `npm run typecheck` passes
+- [ ] `npm test` passes
 - [ ] `npm run build` passes
 - [ ] Updated `CHANGELOG.md` under `## [Unreleased]` (if this change is user-facing)

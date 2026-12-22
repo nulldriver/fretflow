@@ -41,7 +41,7 @@ An interactive web application built with **React 19**, **Vite**, **TypeScript**
 
 ### Prerequisites
 
-- **Node.js 22+** (see `.nvmrc`) and **npm**
+- **Node.js 22.22.2+** (`24.15+` or `26+` also supported; see `.nvmrc`) and **npm**
 
 ### Commands
 
@@ -58,6 +58,8 @@ Other useful scripts:
 npm run build         # Type-check and build production bundle to dist/
 npm run preview       # Preview the production build locally
 npm run typecheck     # Run TypeScript project reference checks
+npm test              # Run unit tests with Vitest
+npm run test:watch    # Run Vitest in watch mode
 npm run lint          # Run ESLint
 npm run format:check  # Check formatting with Prettier
 npm run format        # Format files with Prettier

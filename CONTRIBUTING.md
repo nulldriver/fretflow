@@ -4,7 +4,7 @@ Thanks for your interest in contributing to FretFlow! This guide covers local se
 
 ## Prerequisites
 
-- **Node.js 22+** (matching [`.nvmrc`](.nvmrc))
+- **Node.js 22.22.2+** (`24.15+` or `26+` also supported; see [`.nvmrc`](.nvmrc))
 - **npm** (bundled with Node.js)
 
 If you use `nvm`, run `nvm use` in the repository root to switch to the right version automatically.
@@ -22,6 +22,7 @@ Before opening a pull request, run the same checks enforced by CI:
 npm run lint
 npm run format:check
 npm run typecheck
+npm test
 npm run build
 ```
 
