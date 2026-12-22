@@ -72,6 +72,15 @@ FretFlow maintains [`CHANGELOG.md`](CHANGELOG.md) following [Keep a Changelog 1.
 - Keep entries concise and user-focused, and update them in the same pull request as the change.
 - Skip `CHANGELOG.md` updates for purely internal chores that have no user-visible impact (such as comment edits, CI tweaks, or internal refactors).
 
+## Deployments & Branch Previews
+
+FretFlow is hosted on GitHub Pages via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) and [`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+- **Production (`/`)** updates only when a stable (non-prerelease) `v*.*.*` GitHub Release is published.
+- **Branch previews (`/branches/<slug>/`)** are built and deployed automatically on every push to a branch (including `main`), with branch names lowercased and sanitized into URL-safe slugs (for example, `feat/chord-trainer` → `/branches/feat-chord-trainer/`). The live preview link is posted in the workflow run summary.
+- **Automatic cleanup:** Deleting a branch automatically removes its `/branches/<slug>/` preview from GitHub Pages.
+- **Manual deploys:** Maintainers can trigger **Actions → Deploy to GitHub Pages → Run workflow** to manually deploy a stable `v*.*.*` tag as `release` (`/`) or an existing branch as `preview` (`/branches/<slug>/`).
+
 ## Reporting Issues & Suggesting Features
 
 Use the issue templates under `.github/ISSUE_TEMPLATE/` for bug reports and feature requests so maintainers have the context needed to reproduce or evaluate them.

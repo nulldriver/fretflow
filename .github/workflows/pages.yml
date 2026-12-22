@@ -1,43 +1,342 @@
 name: Deploy to GitHub Pages
 
 on:
+  release:
+    types: [published]
   push:
-    branches: ['main']
+    branches-ignore:
+      - 'gh-pages'
+  delete:
+  workflow_call:
+    inputs:
+      mode:
+        description: 'Deployment mode: release (root /) or preview (branches/<slug>/)'
+        required: true
+        type: string
+      ref:
+        description: 'Git ref (stable vX.Y.Z tag for release, or branch for preview)'
+        required: true
+        type: string
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Deployment target'
+        required: true
+        default: 'preview'
+        type: choice
+        options:
+          - preview
+          - release
+      ref:
+        description: 'Git ref (branch for preview, or stable vX.Y.Z tag for release; defaults to current ref)'
+        required: false
+        type: string
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: 'pages'
-  cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  sync:
+    if: >-
+      inputs.mode != '' ||
+      (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft) ||
+      (github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'gh-pages') ||
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    concurrency:
+      group: >-
+        pages-sync-${{ (inputs.mode == 'release' || github.event_name == 'release') && 'release' || 'preview' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.meta.outputs.mode }}
+      ref: ${{ steps.meta.outputs.ref }}
+      branch_name: ${{ steps.meta.outputs.branch_name }}
+      slug: ${{ steps.meta.outputs.slug }}
+      deploy: ${{ steps.sync.outputs.deploy }}
     env:
       # Required because this repository uses Git's SHA-256 object format
       GIT_DEFAULT_HASH: sha256
     steps:
+      - name: Resolve deployment metadata
+        id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_REF: ${{ inputs.ref }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          DELETE_REF: ${{ github.event.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          MODE=""
+          TARGET_REF=""
+          BRANCH_NAME=""
+          SLUG=""
+
+          # Check explicit inputs first because workflow_call inherits the caller's github.event_name
+          if [ -n "$INPUT_MODE" ]; then
+            MODE="$INPUT_MODE"
+            if [ "$MODE" != "release" ] && [ "$MODE" != "preview" ]; then
+              echo "::error::Invalid mode input: '$MODE' (expected 'release' or 'preview')"
+              exit 1
+            fi
+            TARGET_REF="${INPUT_REF:-$REF_NAME}"
+            BRANCH_NAME="$TARGET_REF"
+          else
+            case "$EVENT_NAME" in
+              release)
+                MODE="release"
+                TARGET_REF="$RELEASE_TAG"
+                ;;
+              push)
+                MODE="preview"
+                TARGET_REF="$COMMIT_SHA"
+                BRANCH_NAME="$REF_NAME"
+                ;;
+              delete)
+                MODE="cleanup"
+                BRANCH_NAME="$DELETE_REF"
+                ;;
+              *)
+                echo "::error::Unsupported event: $EVENT_NAME"
+                exit 1
+                ;;
+            esac
+          fi
+
+          if [ "$MODE" = "release" ]; then
+            if [[ ! "$TARGET_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Release deployments require a stable vX.Y.Z tag (got '$TARGET_REF')"
+              exit 1
+            fi
+            RELEASE_STATE=$(
+              gh release view "$TARGET_REF" \
+                --repo "$GITHUB_REPOSITORY" \
+                --json isDraft,isPrerelease \
+                --jq '"\(.isDraft)|\(.isPrerelease)"'
+            ) || {
+              echo "::error::GitHub Release '$TARGET_REF' does not exist"
+              exit 1
+            }
+            if [ "$RELEASE_STATE" != "false|false" ]; then
+              echo "::error::Release '$TARGET_REF' must be a published non-prerelease (isDraft|isPrerelease=$RELEASE_STATE)"
+              exit 1
+            fi
+          fi
+
+          if [ "$MODE" = "preview" ]; then
+            if [ "$BRANCH_NAME" = "gh-pages" ]; then
+              echo "::error::Cannot deploy 'gh-pages' as a branch preview"
+              exit 1
+            fi
+            if ! git ls-remote --exit-code --heads "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${BRANCH_NAME}" >/dev/null 2>&1; then
+              echo "::error::Preview deployments require an existing branch (got '$BRANCH_NAME')"
+              exit 1
+            fi
+          fi
+
+          if [ "$MODE" = "preview" ] || [ "$MODE" = "cleanup" ]; then
+            SLUG=$(printf '%s' "$BRANCH_NAME" \
+              | tr '[:upper:]' '[:lower:]' \
+              | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//; s/^\.+//; s/\.+$//')
+            if [ -z "$SLUG" ] || [ "$SLUG" = "." ] || [ "$SLUG" = ".." ]; then
+              echo "::error::Could not derive a valid preview slug from branch '$BRANCH_NAME'"
+              exit 1
+            fi
+          fi
+
+          {
+            echo "mode=$MODE"
+            echo "ref=$TARGET_REF"
+            echo "branch_name=$BRANCH_NAME"
+            echo "slug=$SLUG"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Checkout repository
+        if: steps.meta.outputs.mode != 'cleanup'
         uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.meta.outputs.ref }}
 
       - name: Set up Node.js
+        if: steps.meta.outputs.mode != 'cleanup'
         uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.meta.outputs.mode != 'cleanup'
         run: npm ci
 
       - name: Build production bundle
+        if: steps.meta.outputs.mode != 'cleanup'
         run: npm run build
+
+      - name: Sync gh-pages branch
+        id: sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODE: ${{ steps.meta.outputs.mode }}
+          TARGET_REF: ${{ steps.meta.outputs.ref }}
+          BRANCH_NAME: ${{ steps.meta.outputs.branch_name }}
+          SLUG: ${{ steps.meta.outputs.slug }}
+        run: |
+          set -euo pipefail
+
+          slugify() {
+            printf '%s' "$1" \
+              | tr '[:upper:]' '[:lower:]' \
+              | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//; s/^\.+//; s/\.+$//'
+          }
+
+          CHANGED="false"
+          DEPLOY="false"
+          PUSHED="false"
+
+          for attempt in 1 2 3 4 5; do
+            rm -rf _gh_pages
+            mkdir -p _gh_pages
+            git -C _gh_pages init --object-format=sha256 -b gh-pages
+            git -C _gh_pages config user.name "github-actions[bot]"
+            git -C _gh_pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C _gh_pages remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+            if git -C _gh_pages ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+              git -C _gh_pages fetch --no-tags --depth=1 origin gh-pages
+              git -C _gh_pages checkout -B gh-pages FETCH_HEAD
+            fi
+
+            if [ "$MODE" = "preview" ] && [ ! -f "_gh_pages/index.html" ]; then
+              echo "::warning::Skipping preview deploy: gh-pages has no production root (index.html) yet. Run a release deployment first (mode: release) to seed '/'."
+              echo "### Branch preview skipped" >> "$GITHUB_STEP_SUMMARY"
+              echo "Production root (\`/\`) has not been seeded on \`gh-pages\` yet. Run **Actions → Deploy to GitHub Pages → Run workflow** with \`mode: release\` and a stable \`v*.*.*\` tag first." >> "$GITHUB_STEP_SUMMARY"
+              PUSHED="true"
+              CHANGED="false"
+              DEPLOY="false"
+              break
+            fi
+
+            case "$MODE" in
+              release)
+                find _gh_pages -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'branches' -exec rm -rf {} +
+                cp -a dist/. _gh_pages/
+                touch _gh_pages/.nojekyll
+                COMMIT_MSG="deploy: publish release ${TARGET_REF}"
+                ;;
+              preview)
+                rm -rf "_gh_pages/branches/${SLUG}"
+                mkdir -p "_gh_pages/branches/${SLUG}"
+                cp -a dist/. "_gh_pages/branches/${SLUG}/"
+                touch _gh_pages/.nojekyll
+                COMMIT_MSG="deploy: update preview for ${BRANCH_NAME} (${SLUG})"
+                ;;
+              cleanup)
+                if [ -d "_gh_pages/branches/${SLUG}" ]; then
+                  rm -rf "_gh_pages/branches/${SLUG}"
+                fi
+                COMMIT_MSG="deploy: remove preview for deleted branch ${BRANCH_NAME} (${SLUG})"
+                ;;
+              *)
+                echo "::error::Unknown mode: $MODE"
+                exit 1
+                ;;
+            esac
+
+            # Reconcile stale branch preview directories against live remote branches
+            if [ -d "_gh_pages/branches" ]; then
+              LIVE_SLUGS=$(
+                git -C _gh_pages ls-remote --heads origin \
+                  | awk '{print $2}' \
+                  | sed 's|^refs/heads/||' \
+                  | (grep -vx 'gh-pages' || true) \
+                  | while IFS= read -r b; do
+                      s=$(slugify "$b")
+                      [ -n "$s" ] && printf '%s\n' "$s"
+                    done
+              )
+              for dir in _gh_pages/branches/*; do
+                [ -d "$dir" ] || continue
+                name=$(basename "$dir")
+                if [ "$MODE" = "preview" ] && [ "$name" = "$SLUG" ]; then
+                  continue
+                fi
+                if ! printf '%s\n' "$LIVE_SLUGS" | grep -Fxq "$name"; then
+                  rm -rf "$dir"
+                fi
+              done
+              rmdir _gh_pages/branches 2>/dev/null || true
+            fi
+
+            git -C _gh_pages add -A
+            if git -C _gh_pages diff --cached --quiet; then
+              CHANGED="false"
+              if [ "$MODE" != "cleanup" ]; then
+                DEPLOY="true"
+              fi
+              PUSHED="true"
+              break
+            fi
+
+            git -C _gh_pages commit -m "$COMMIT_MSG"
+            if git -C _gh_pages push origin gh-pages; then
+              CHANGED="true"
+              DEPLOY="true"
+              PUSHED="true"
+              break
+            fi
+
+            echo "Push to gh-pages raced with another run (attempt ${attempt}/5); retrying..."
+            sleep 3
+          done
+
+          if [ "$PUSHED" != "true" ]; then
+            echo "::error::Failed to push updates to gh-pages after 5 attempts"
+            exit 1
+          fi
+
+          {
+            echo "changed=${CHANGED}"
+            echo "deploy=${DEPLOY}"
+          } >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: sync
+    if: needs.sync.outputs.deploy == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: 'pages-publish'
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.summary.outputs.deploy_url || steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    env:
+      # Required because this repository uses Git's SHA-256 object format
+      GIT_DEFAULT_HASH: sha256
+    steps:
+      - name: Fetch latest gh-pages snapshot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          rm -rf _gh_pages
+          mkdir -p _gh_pages
+          git -C _gh_pages init --object-format=sha256 -b gh-pages
+          git -C _gh_pages remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C _gh_pages fetch --no-tags --depth=1 origin gh-pages
+          git -C _gh_pages checkout -B gh-pages FETCH_HEAD
+          rm -rf _gh_pages/.git
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
@@ -45,8 +344,38 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: 'dist'
+          path: '_gh_pages'
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Write deployment summary
+        id: summary
+        env:
+          MODE: ${{ needs.sync.outputs.mode }}
+          TARGET_REF: ${{ needs.sync.outputs.ref }}
+          BRANCH_NAME: ${{ needs.sync.outputs.branch_name }}
+          SLUG: ${{ needs.sync.outputs.slug }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+
+          BASE_URL="${PAGE_URL%/}/"
+          if [ "$MODE" = "preview" ]; then
+            DEPLOY_URL="${BASE_URL}branches/${SLUG}/"
+            echo "### Branch preview deployed" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Branch:** \`${BRANCH_NAME}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **URL:** ${DEPLOY_URL}" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$MODE" = "release" ]; then
+            DEPLOY_URL="${BASE_URL}"
+            echo "### Release published" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Ref:** \`${TARGET_REF}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **URL:** ${DEPLOY_URL}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            DEPLOY_URL="${BASE_URL}"
+            echo "### Branch preview removed" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Deleted branch:** \`${BRANCH_NAME}\` (\`branches/${SLUG}/\`)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          echo "deploy_url=${DEPLOY_URL}" >> "$GITHUB_OUTPUT"
