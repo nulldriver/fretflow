@@ -38,16 +38,17 @@ permissions:
   id-token: write
 
 concurrency:
-  group: 'pages'
+  group: >-
+    pages-${{ (inputs.mode == 'release' || github.event_name == 'release') && 'release' || 'preview' }}
   cancel-in-progress: false
 
 jobs:
   deploy:
     if: >-
+      inputs.mode != '' ||
       (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft) ||
       (github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'gh-pages') ||
       github.event_name == 'push' ||
-      github.event_name == 'workflow_call' ||
       github.event_name == 'workflow_dispatch'
     environment:
       name: github-pages
@@ -60,6 +61,7 @@ jobs:
       - name: Resolve deployment metadata
         id: meta
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
           INPUT_MODE: ${{ inputs.mode }}
           INPUT_REF: ${{ inputs.ref }}
@@ -75,35 +77,56 @@ jobs:
           BRANCH_NAME=""
           SLUG=""
 
-          case "$EVENT_NAME" in
-            workflow_call)
-              MODE="$INPUT_MODE"
-              TARGET_REF="$INPUT_REF"
-              BRANCH_NAME="$INPUT_REF"
-              ;;
-            workflow_dispatch)
-              MODE="$INPUT_MODE"
-              TARGET_REF="${INPUT_REF:-$REF_NAME}"
-              BRANCH_NAME="$TARGET_REF"
-              ;;
-            release)
-              MODE="release"
-              TARGET_REF="$RELEASE_TAG"
-              ;;
-            push)
-              MODE="preview"
-              TARGET_REF="$COMMIT_SHA"
-              BRANCH_NAME="$REF_NAME"
-              ;;
-            delete)
-              MODE="cleanup"
-              BRANCH_NAME="$DELETE_REF"
-              ;;
-            *)
-              echo "::error::Unsupported event: $EVENT_NAME"
+          # Check explicit inputs first because workflow_call inherits the caller's github.event_name
+          if [ -n "$INPUT_MODE" ]; then
+            MODE="$INPUT_MODE"
+            if [ "$MODE" != "release" ] && [ "$MODE" != "preview" ]; then
+              echo "::error::Invalid mode input: '$MODE' (expected 'release' or 'preview')"
               exit 1
-              ;;
-          esac
+            fi
+            TARGET_REF="${INPUT_REF:-$REF_NAME}"
+            BRANCH_NAME="$TARGET_REF"
+          else
+            case "$EVENT_NAME" in
+              release)
+                MODE="release"
+                TARGET_REF="$RELEASE_TAG"
+                ;;
+              push)
+                MODE="preview"
+                TARGET_REF="$COMMIT_SHA"
+                BRANCH_NAME="$REF_NAME"
+                ;;
+              delete)
+                MODE="cleanup"
+                BRANCH_NAME="$DELETE_REF"
+                ;;
+              *)
+                echo "::error::Unsupported event: $EVENT_NAME"
+                exit 1
+                ;;
+            esac
+          fi
+
+          if [ "$MODE" = "release" ]; then
+            if [[ ! "$TARGET_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Release deployments require a stable vX.Y.Z tag (got '$TARGET_REF')"
+              exit 1
+            fi
+            RELEASE_STATE=$(
+              gh release view "$TARGET_REF" \
+                --repo "$GITHUB_REPOSITORY" \
+                --json isDraft,isPrerelease \
+                --jq '"\(.isDraft)|\(.isPrerelease)"'
+            ) || {
+              echo "::error::GitHub Release '$TARGET_REF' does not exist"
+              exit 1
+            }
+            if [ "$RELEASE_STATE" != "false|false" ]; then
+              echo "::error::Release '$TARGET_REF' must be a published non-prerelease (isDraft|isPrerelease=$RELEASE_STATE)"
+              exit 1
+            fi
+          fi
 
           if [ "$MODE" = "preview" ] || [ "$MODE" = "cleanup" ]; then
             SLUG=$(printf '%s' "$BRANCH_NAME" \
@@ -154,74 +177,141 @@ jobs:
         run: |
           set -euo pipefail
 
-          rm -rf _gh_pages
-          mkdir -p _gh_pages
-          git -C _gh_pages init --object-format=sha256 -b gh-pages
-          git -C _gh_pages config user.name "github-actions[bot]"
-          git -C _gh_pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C _gh_pages remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          slugify() {
+            printf '%s' "$1" \
+              | tr '[:upper:]' '[:lower:]' \
+              | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//; s/^\.+//; s/\.+$//'
+          }
 
-          if git -C _gh_pages ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
-            git -C _gh_pages fetch --no-tags --depth=1 origin gh-pages
-            git -C _gh_pages checkout -B gh-pages FETCH_HEAD
-          fi
+          CHANGED="false"
+          DEPLOY="false"
+          PUSHED="false"
 
-          case "$MODE" in
-            release)
-              find _gh_pages -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'branches' -exec rm -rf {} +
-              cp -a dist/. _gh_pages/
-              touch _gh_pages/.nojekyll
-              COMMIT_MSG="deploy: publish release ${TARGET_REF}"
-              ;;
-            preview)
-              rm -rf "_gh_pages/branches/${SLUG}"
-              mkdir -p "_gh_pages/branches/${SLUG}"
-              cp -a dist/. "_gh_pages/branches/${SLUG}/"
-              touch _gh_pages/.nojekyll
-              COMMIT_MSG="deploy: update preview for ${BRANCH_NAME} (${SLUG})"
-              ;;
-            cleanup)
-              if [ -d "_gh_pages/branches/${SLUG}" ]; then
+          for attempt in 1 2 3 4 5; do
+            rm -rf _gh_pages
+            mkdir -p _gh_pages
+            git -C _gh_pages init --object-format=sha256 -b gh-pages
+            git -C _gh_pages config user.name "github-actions[bot]"
+            git -C _gh_pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C _gh_pages remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+            if git -C _gh_pages ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+              git -C _gh_pages fetch --no-tags --depth=1 origin gh-pages
+              git -C _gh_pages checkout -B gh-pages FETCH_HEAD
+            fi
+
+            if [ "$MODE" = "preview" ] && [ ! -f "_gh_pages/index.html" ]; then
+              echo "::warning::Skipping preview deploy: gh-pages has no production root (index.html) yet. Run a release deployment first (mode: release) to seed '/'."
+              echo "### Branch preview skipped" >> "$GITHUB_STEP_SUMMARY"
+              echo "Production root (\`/\`) has not been seeded on \`gh-pages\` yet. Run **Actions → Deploy to GitHub Pages → Run workflow** with \`mode: release\` and a stable \`v*.*.*\` tag first." >> "$GITHUB_STEP_SUMMARY"
+              PUSHED="true"
+              CHANGED="false"
+              DEPLOY="false"
+              break
+            fi
+
+            case "$MODE" in
+              release)
+                find _gh_pages -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'branches' -exec rm -rf {} +
+                cp -a dist/. _gh_pages/
+                touch _gh_pages/.nojekyll
+                COMMIT_MSG="deploy: publish release ${TARGET_REF}"
+                ;;
+              preview)
                 rm -rf "_gh_pages/branches/${SLUG}"
-                rmdir _gh_pages/branches 2>/dev/null || true
-              fi
-              COMMIT_MSG="deploy: remove preview for deleted branch ${BRANCH_NAME} (${SLUG})"
-              ;;
-            *)
-              echo "::error::Unknown mode: $MODE"
-              exit 1
-              ;;
-          esac
+                mkdir -p "_gh_pages/branches/${SLUG}"
+                cp -a dist/. "_gh_pages/branches/${SLUG}/"
+                touch _gh_pages/.nojekyll
+                COMMIT_MSG="deploy: update preview for ${BRANCH_NAME} (${SLUG})"
+                ;;
+              cleanup)
+                if [ -d "_gh_pages/branches/${SLUG}" ]; then
+                  rm -rf "_gh_pages/branches/${SLUG}"
+                fi
+                COMMIT_MSG="deploy: remove preview for deleted branch ${BRANCH_NAME} (${SLUG})"
+                ;;
+              *)
+                echo "::error::Unknown mode: $MODE"
+                exit 1
+                ;;
+            esac
 
-          git -C _gh_pages add -A
-          if git -C _gh_pages diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
+            # Reconcile stale branch preview directories against live remote branches
+            if [ -d "_gh_pages/branches" ]; then
+              LIVE_SLUGS=$(
+                git -C _gh_pages ls-remote --heads origin \
+                  | awk '{print $2}' \
+                  | sed 's|^refs/heads/||' \
+                  | (grep -vx 'gh-pages' || true) \
+                  | while IFS= read -r b; do
+                      s=$(slugify "$b")
+                      [ -n "$s" ] && printf '%s\n' "$s"
+                    done
+              )
+              for dir in _gh_pages/branches/*; do
+                [ -d "$dir" ] || continue
+                name=$(basename "$dir")
+                if [ "$MODE" = "preview" ] && [ "$name" = "$SLUG" ]; then
+                  continue
+                fi
+                if ! printf '%s\n' "$LIVE_SLUGS" | grep -Fxq "$name"; then
+                  rm -rf "$dir"
+                fi
+              done
+              rmdir _gh_pages/branches 2>/dev/null || true
+            fi
+
+            git -C _gh_pages add -A
+            if git -C _gh_pages diff --cached --quiet; then
+              CHANGED="false"
+              if [ "$MODE" != "cleanup" ]; then
+                DEPLOY="true"
+              fi
+              PUSHED="true"
+              break
+            fi
+
             git -C _gh_pages commit -m "$COMMIT_MSG"
-            git -C _gh_pages push origin gh-pages
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+            if git -C _gh_pages push origin gh-pages; then
+              CHANGED="true"
+              DEPLOY="true"
+              PUSHED="true"
+              break
+            fi
+
+            echo "Push to gh-pages raced with another run (attempt ${attempt}/5); retrying..."
+            sleep 3
+          done
+
+          if [ "$PUSHED" != "true" ]; then
+            echo "::error::Failed to push updates to gh-pages after 5 attempts"
+            exit 1
           fi
 
           rm -rf _gh_pages/.git
+          {
+            echo "changed=${CHANGED}"
+            echo "deploy=${DEPLOY}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Configure GitHub Pages
-        if: steps.meta.outputs.mode != 'cleanup' || steps.sync.outputs.changed == 'true'
+        if: steps.sync.outputs.deploy == 'true'
         uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
-        if: steps.meta.outputs.mode != 'cleanup' || steps.sync.outputs.changed == 'true'
+        if: steps.sync.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
           path: '_gh_pages'
 
       - name: Deploy to GitHub Pages
         id: deployment
-        if: steps.meta.outputs.mode != 'cleanup' || steps.sync.outputs.changed == 'true'
+        if: steps.sync.outputs.deploy == 'true'
         uses: actions/deploy-pages@v5
 
       - name: Write deployment summary
         id: summary
-        if: steps.meta.outputs.mode != 'cleanup' || steps.sync.outputs.changed == 'true'
+        if: steps.sync.outputs.deploy == 'true'
         env:
           MODE: ${{ steps.meta.outputs.mode }}
           TARGET_REF: ${{ steps.meta.outputs.ref }}
