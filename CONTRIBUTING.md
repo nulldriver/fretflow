@@ -79,7 +79,7 @@ FretFlow is hosted on GitHub Pages via [`.github/workflows/pages.yml`](.github/w
 - **Production (`/`)** updates only when a stable (non-prerelease) `v*.*.*` GitHub Release is published.
 - **Branch previews (`/branches/<slug>/`)** are built and deployed automatically on every push to a branch (including `main`), with branch names lowercased and sanitized into URL-safe slugs (for example, `feat/chord-trainer` → `/branches/feat-chord-trainer/`). The live preview link is posted in the workflow run summary.
 - **Automatic cleanup:** Deleting a branch automatically removes its `/branches/<slug>/` preview from GitHub Pages.
-- **Manual deploys:** Maintainers can trigger **Actions → Deploy to GitHub Pages → Run workflow** to manually deploy a specific tag or branch as either `release` (`/`) or `preview` (`/branches/<slug>/`).
+- **Manual deploys:** Maintainers can trigger **Actions → Deploy to GitHub Pages → Run workflow** to manually deploy a stable `v*.*.*` tag as `release` (`/`) or an existing branch as `preview` (`/branches/<slug>/`).
 
 ## Reporting Issues & Suggesting Features
 

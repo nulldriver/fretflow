@@ -14,7 +14,7 @@ on:
         required: true
         type: string
       ref:
-        description: 'Git ref (tag or branch) to build and deploy'
+        description: 'Git ref (stable vX.Y.Z tag for release, or branch for preview)'
         required: true
         type: string
   workflow_dispatch:
@@ -28,32 +28,34 @@ on:
           - preview
           - release
       ref:
-        description: 'Git ref (branch or tag) to build (defaults to current ref)'
+        description: 'Git ref (branch for preview, or stable vX.Y.Z tag for release; defaults to current ref)'
         required: false
         type: string
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: >-
-    pages-${{ (inputs.mode == 'release' || github.event_name == 'release') && 'release' || 'preview' }}
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  deploy:
+  sync:
     if: >-
       inputs.mode != '' ||
       (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft) ||
       (github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'gh-pages') ||
       github.event_name == 'push' ||
       github.event_name == 'workflow_dispatch'
-    environment:
-      name: github-pages
-      url: ${{ steps.summary.outputs.deploy_url || steps.deployment.outputs.page_url }}
+    permissions:
+      contents: write
+    concurrency:
+      group: >-
+        pages-sync-${{ (inputs.mode == 'release' || github.event_name == 'release') && 'release' || 'preview' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.meta.outputs.mode }}
+      ref: ${{ steps.meta.outputs.ref }}
+      branch_name: ${{ steps.meta.outputs.branch_name }}
+      slug: ${{ steps.meta.outputs.slug }}
+      deploy: ${{ steps.sync.outputs.deploy }}
     env:
       # Required because this repository uses Git's SHA-256 object format
       GIT_DEFAULT_HASH: sha256
@@ -124,6 +126,17 @@ jobs:
             }
             if [ "$RELEASE_STATE" != "false|false" ]; then
               echo "::error::Release '$TARGET_REF' must be a published non-prerelease (isDraft|isPrerelease=$RELEASE_STATE)"
+              exit 1
+            fi
+          fi
+
+          if [ "$MODE" = "preview" ]; then
+            if [ "$BRANCH_NAME" = "gh-pages" ]; then
+              echo "::error::Cannot deploy 'gh-pages' as a branch preview"
+              exit 1
+            fi
+            if ! git ls-remote --exit-code --heads "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${BRANCH_NAME}" >/dev/null 2>&1; then
+              echo "::error::Preview deployments require an existing branch (got '$BRANCH_NAME')"
               exit 1
             fi
           fi
@@ -288,35 +301,62 @@ jobs:
             exit 1
           fi
 
-          rm -rf _gh_pages/.git
           {
             echo "changed=${CHANGED}"
             echo "deploy=${DEPLOY}"
           } >> "$GITHUB_OUTPUT"
 
+  publish:
+    needs: sync
+    if: needs.sync.outputs.deploy == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: 'pages-publish'
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.summary.outputs.deploy_url || steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    env:
+      # Required because this repository uses Git's SHA-256 object format
+      GIT_DEFAULT_HASH: sha256
+    steps:
+      - name: Fetch latest gh-pages snapshot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          rm -rf _gh_pages
+          mkdir -p _gh_pages
+          git -C _gh_pages init --object-format=sha256 -b gh-pages
+          git -C _gh_pages remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git -C _gh_pages fetch --no-tags --depth=1 origin gh-pages
+          git -C _gh_pages checkout -B gh-pages FETCH_HEAD
+          rm -rf _gh_pages/.git
+
       - name: Configure GitHub Pages
-        if: steps.sync.outputs.deploy == 'true'
         uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
-        if: steps.sync.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
           path: '_gh_pages'
 
       - name: Deploy to GitHub Pages
         id: deployment
-        if: steps.sync.outputs.deploy == 'true'
         uses: actions/deploy-pages@v5
 
       - name: Write deployment summary
         id: summary
-        if: steps.sync.outputs.deploy == 'true'
         env:
-          MODE: ${{ steps.meta.outputs.mode }}
-          TARGET_REF: ${{ steps.meta.outputs.ref }}
-          BRANCH_NAME: ${{ steps.meta.outputs.branch_name }}
-          SLUG: ${{ steps.meta.outputs.slug }}
+          MODE: ${{ needs.sync.outputs.mode }}
+          TARGET_REF: ${{ needs.sync.outputs.ref }}
+          BRANCH_NAME: ${{ needs.sync.outputs.branch_name }}
+          SLUG: ${{ needs.sync.outputs.slug }}
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
