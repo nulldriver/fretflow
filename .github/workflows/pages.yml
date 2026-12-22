@@ -177,7 +177,21 @@ jobs:
 
       - name: Build production bundle
         if: steps.meta.outputs.mode != 'cleanup'
-        run: npm run build
+        env:
+          MODE: ${{ steps.meta.outputs.mode }}
+          TARGET_REF: ${{ steps.meta.outputs.ref }}
+          BRANCH_NAME: ${{ steps.meta.outputs.branch_name }}
+        run: |
+          set -euo pipefail
+
+          if [ "$MODE" = "release" ]; then
+            export VITE_APP_VERSION="$TARGET_REF"
+          else
+            export VITE_APP_BRANCH="$BRANCH_NAME"
+            export VITE_APP_COMMIT="$(git rev-parse --short HEAD)"
+          fi
+
+          npm run build
 
       - name: Sync gh-pages branch
         id: sync

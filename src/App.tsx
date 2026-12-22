@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppFooter } from './components/AppFooter';
 import { FilterToolbar } from './components/FilterToolbar';
 import { FretboardStage } from './components/FretboardStage';
 import { LearnDeck } from './components/LearnDeck';
@@ -269,6 +270,8 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
           />
         </main>
       )}
+
+      <AppFooter />
 
       <QuickGuideModal open={helpOpen} onClose={handleCloseHelp} />
     </div>

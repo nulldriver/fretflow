@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added a subtle footer showing the app version (and branch name + short commit SHA on branch preview builds).
 - Added the [Apache License 2.0](LICENSE), [NOTICE](NOTICE), and project license metadata.
 
 ### Changed
