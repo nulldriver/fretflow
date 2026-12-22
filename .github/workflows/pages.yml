@@ -414,13 +414,25 @@ jobs:
           fi
           echo "Created Pages deployment ${DEPLOYMENT_ID} (pages_build_version=${GH_PAGES_SHA})"
 
+          STATUS_ERRORS=0
           for attempt in $(seq 1 60); do
-            STATUS=$(curl -fsSL \
+            if ! STATUS_RESP=$(curl -fsSL \
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer ${GH_TOKEN}" \
               -H "X-GitHub-Api-Version: 2022-11-28" \
-              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages/deployments/${DEPLOYMENT_ID}" \
-              | jq -r '.status // "unknown"')
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pages/deployments/${DEPLOYMENT_ID}"); then
+              STATUS_ERRORS=$((STATUS_ERRORS + 1))
+              echo "::warning::Status poll failed (${STATUS_ERRORS}/10); retrying..."
+              if [ "$STATUS_ERRORS" -ge 10 ]; then
+                echo "::error::Exceeded 10 consecutive status-request errors for deployment ${DEPLOYMENT_ID}"
+                exit 1
+              fi
+              sleep 5
+              continue
+            fi
+
+            STATUS_ERRORS=0
+            STATUS=$(printf '%s' "$STATUS_RESP" | jq -r '.status // "unknown"')
 
             echo "Deployment status (${attempt}/60): ${STATUS}"
             case "$STATUS" in
