@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Gave **Tuner** mode a distinct **violet** accent and top-bar indicator light so all four modes (**Learn** amber, **Test** cyan, **Tuner** violet, **Metronome** emerald) have unique colors.
+- Removed the **Open (0)** filter selector in **Learn** and **Test** modes; open strings are now always included.
 
 ### Fixed
 

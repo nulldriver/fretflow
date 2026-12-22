@@ -16,7 +16,6 @@ export interface TestDeckProps {
   readonly stats: QuizStats;
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
-  readonly includeOpen: boolean;
   readonly onChangeQuizType: (qtype: QuizType) => void;
   readonly onSubmitNote: (pc: number) => void;
   readonly onSubmitFret: (fret: number) => void;
@@ -31,7 +30,6 @@ export const TestDeck: React.FC<TestDeckProps> = ({
   stats,
   noteFilter,
   accidentalStyle,
-  includeOpen,
   onChangeQuizType,
   onSubmitNote,
   onSubmitFret,
@@ -249,7 +247,6 @@ export const TestDeck: React.FC<TestDeckProps> = ({
         {question?.direction === 'note-to-fret' && (
           <div className="flex flex-wrap gap-2">
             {ALL_FRET_NUMBERS.map((fret) => {
-              const disabledByOpen = fret === 0 && !includeOpen;
               const isValidChoice = question.answered && question.validFrets.includes(fret);
               const isWrongChoice =
                 question.answered && !question.wasCorrect && fret === question.userGuess;
@@ -258,7 +255,7 @@ export const TestDeck: React.FC<TestDeckProps> = ({
                 <button
                   key={fret}
                   type="button"
-                  disabled={disabledByOpen || question.answered}
+                  disabled={question.answered}
                   onClick={() => onSubmitFret(fret)}
                   className={`min-w-[68px] rounded-[9px] border px-3.5 py-2.5 text-[0.92rem] font-bold transition-all ${
                     isValidChoice

@@ -21,7 +21,6 @@ export interface LearnDrillState {
 interface UseLearnDrillParams {
   readonly selectedStrings: readonly number[];
   readonly noteFilter: NoteFilter;
-  readonly includeOpen: boolean;
   readonly flashDurationMs: number;
   readonly recallMs: number;
 }
@@ -29,7 +28,6 @@ interface UseLearnDrillParams {
 export function useLearnDrill({
   selectedStrings,
   noteFilter,
-  includeOpen,
   flashDurationMs,
   recallMs,
 }: UseLearnDrillParams) {
@@ -48,7 +46,7 @@ export function useLearnDrill({
     activeNote: null,
     round: 1,
     indexInRound: 0,
-    totalInRound: 12,
+    totalInRound: 13,
     timerBarKey: 0,
     timerBarMs: 0,
     timerBarColor: 'amber',
@@ -173,7 +171,7 @@ export function useLearnDrill({
 
   // Rebuild deck whenever pool criteria change
   useEffect(() => {
-    const pool = buildNotePool({ selectedStrings, noteFilter, includeOpen });
+    const pool = buildNotePool({ selectedStrings, noteFilter });
     deckRef.current.setItems(pool);
     clearTimer();
 
@@ -192,7 +190,7 @@ export function useLearnDrill({
         timerBarMs: 0,
       }));
     }
-  }, [selectedStrings, noteFilter, includeOpen, clearTimer, drawAndFlash]);
+  }, [selectedStrings, noteFilter, clearTimer, drawAndFlash]);
 
   useEffect(() => clearTimer, [clearTimer]);
 

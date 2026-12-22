@@ -36,7 +36,6 @@ export interface QuizStats {
 interface UseQuizParams {
   readonly selectedStrings: readonly number[];
   readonly noteFilter: NoteFilter;
-  readonly includeOpen: boolean;
   readonly accidentalStyle: AccidentalStyle;
   readonly quizType: QuizType;
   readonly active: boolean;
@@ -45,7 +44,6 @@ interface UseQuizParams {
 export function useQuiz({
   selectedStrings,
   noteFilter,
-  includeOpen,
   accidentalStyle,
   quizType,
   active,
@@ -67,7 +65,7 @@ export function useQuiz({
     const note = draw.item;
     const direction: QuizDirection =
       quizType === 'mixed' ? (Math.random() < 0.5 ? 'fret-to-note' : 'note-to-fret') : quizType;
-    const validFrets = getMatchingFretsOnString(note.stringNumber, note.pc, includeOpen);
+    const validFrets = getMatchingFretsOnString(note.stringNumber, note.pc);
     return {
       note,
       direction,
@@ -77,18 +75,18 @@ export function useQuiz({
       userGuess: null,
       feedbackMessage: null,
     };
-  }, [quizType, includeOpen]);
+  }, [quizType]);
 
   // Rebuild deck whenever pool criteria change
   useEffect(() => {
-    const pool = buildNotePool({ selectedStrings, noteFilter, includeOpen });
+    const pool = buildNotePool({ selectedStrings, noteFilter });
     deckRef.current.setItems(pool);
     if (active) {
       setQuestion(createQuestion());
     } else {
       setQuestion(null);
     }
-  }, [selectedStrings, noteFilter, includeOpen, quizType, active, createQuestion]);
+  }, [selectedStrings, noteFilter, quizType, active, createQuestion]);
 
   const nextQuestion = useCallback(() => {
     setQuestion(createQuestion());
@@ -152,8 +150,7 @@ export function useQuiz({
         if (clickedStringNumber !== undefined && clickedStringNumber !== prev.note.stringNumber) {
           return prev;
         }
-        const minFret = includeOpen ? 0 : 1;
-        if (guessedFret < minFret || guessedFret > 12) return prev;
+        if (guessedFret < 0 || guessedFret > 12) return prev;
 
         const isCorrect = prev.validFrets.includes(guessedFret);
         const targetLabel = formatNote(prev.note, accidentalStyle);
@@ -196,7 +193,7 @@ export function useQuiz({
         };
       });
     },
-    [accidentalStyle, includeOpen, triggerPluck],
+    [accidentalStyle, triggerPluck],
   );
 
   const resetStats = useCallback(() => {

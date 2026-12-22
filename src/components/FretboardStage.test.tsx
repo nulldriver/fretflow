@@ -9,7 +9,6 @@ function renderStage(overrides: Partial<FretboardStageProps> = {}) {
     selectedStrings: [6],
     noteFilter: 'all',
     accidentalStyle: 'sharp',
-    includeOpen: true,
     peekNotes: false,
     learnRunning: false,
     learnPhase: 'idle',
