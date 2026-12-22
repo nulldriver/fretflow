@@ -1,12 +1,39 @@
 name: Deploy to GitHub Pages
 
 on:
+  release:
+    types: [published]
   push:
-    branches: ['main']
+    branches-ignore:
+      - 'gh-pages'
+  delete:
+  workflow_call:
+    inputs:
+      mode:
+        description: 'Deployment mode: release (root /) or preview (branches/<slug>/)'
+        required: true
+        type: string
+      ref:
+        description: 'Git ref (tag or branch) to build and deploy'
+        required: true
+        type: string
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Deployment target'
+        required: true
+        default: 'preview'
+        type: choice
+        options:
+          - preview
+          - release
+      ref:
+        description: 'Git ref (branch or tag) to build (defaults to current ref)'
+        required: false
+        type: string
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -16,37 +43,209 @@ concurrency:
 
 jobs:
   deploy:
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft) ||
+      (github.event_name == 'delete' && github.event.ref_type == 'branch' && github.event.ref != 'gh-pages') ||
+      github.event_name == 'push' ||
+      github.event_name == 'workflow_call' ||
+      github.event_name == 'workflow_dispatch'
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.summary.outputs.deploy_url || steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     env:
       # Required because this repository uses Git's SHA-256 object format
       GIT_DEFAULT_HASH: sha256
     steps:
+      - name: Resolve deployment metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_REF: ${{ inputs.ref }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          DELETE_REF: ${{ github.event.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          MODE=""
+          TARGET_REF=""
+          BRANCH_NAME=""
+          SLUG=""
+
+          case "$EVENT_NAME" in
+            workflow_call)
+              MODE="$INPUT_MODE"
+              TARGET_REF="$INPUT_REF"
+              BRANCH_NAME="$INPUT_REF"
+              ;;
+            workflow_dispatch)
+              MODE="$INPUT_MODE"
+              TARGET_REF="${INPUT_REF:-$REF_NAME}"
+              BRANCH_NAME="$TARGET_REF"
+              ;;
+            release)
+              MODE="release"
+              TARGET_REF="$RELEASE_TAG"
+              ;;
+            push)
+              MODE="preview"
+              TARGET_REF="$COMMIT_SHA"
+              BRANCH_NAME="$REF_NAME"
+              ;;
+            delete)
+              MODE="cleanup"
+              BRANCH_NAME="$DELETE_REF"
+              ;;
+            *)
+              echo "::error::Unsupported event: $EVENT_NAME"
+              exit 1
+              ;;
+          esac
+
+          if [ "$MODE" = "preview" ] || [ "$MODE" = "cleanup" ]; then
+            SLUG=$(printf '%s' "$BRANCH_NAME" \
+              | tr '[:upper:]' '[:lower:]' \
+              | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//; s/^\.+//; s/\.+$//')
+            if [ -z "$SLUG" ] || [ "$SLUG" = "." ] || [ "$SLUG" = ".." ]; then
+              echo "::error::Could not derive a valid preview slug from branch '$BRANCH_NAME'"
+              exit 1
+            fi
+          fi
+
+          {
+            echo "mode=$MODE"
+            echo "ref=$TARGET_REF"
+            echo "branch_name=$BRANCH_NAME"
+            echo "slug=$SLUG"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Checkout repository
+        if: steps.meta.outputs.mode != 'cleanup'
         uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.meta.outputs.ref }}
 
       - name: Set up Node.js
+        if: steps.meta.outputs.mode != 'cleanup'
         uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.meta.outputs.mode != 'cleanup'
         run: npm ci
 
       - name: Build production bundle
+        if: steps.meta.outputs.mode != 'cleanup'
         run: npm run build
 
+      - name: Sync gh-pages branch
+        id: sync
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODE: ${{ steps.meta.outputs.mode }}
+          TARGET_REF: ${{ steps.meta.outputs.ref }}
+          BRANCH_NAME: ${{ steps.meta.outputs.branch_name }}
+          SLUG: ${{ steps.meta.outputs.slug }}
+        run: |
+          set -euo pipefail
+
+          rm -rf _gh_pages
+          mkdir -p _gh_pages
+          git -C _gh_pages init --object-format=sha256 -b gh-pages
+          git -C _gh_pages config user.name "github-actions[bot]"
+          git -C _gh_pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C _gh_pages remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          if git -C _gh_pages ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git -C _gh_pages fetch --no-tags --depth=1 origin gh-pages
+            git -C _gh_pages checkout -B gh-pages FETCH_HEAD
+          fi
+
+          case "$MODE" in
+            release)
+              find _gh_pages -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'branches' -exec rm -rf {} +
+              cp -a dist/. _gh_pages/
+              touch _gh_pages/.nojekyll
+              COMMIT_MSG="deploy: publish release ${TARGET_REF}"
+              ;;
+            preview)
+              rm -rf "_gh_pages/branches/${SLUG}"
+              mkdir -p "_gh_pages/branches/${SLUG}"
+              cp -a dist/. "_gh_pages/branches/${SLUG}/"
+              touch _gh_pages/.nojekyll
+              COMMIT_MSG="deploy: update preview for ${BRANCH_NAME} (${SLUG})"
+              ;;
+            cleanup)
+              if [ -d "_gh_pages/branches/${SLUG}" ]; then
+                rm -rf "_gh_pages/branches/${SLUG}"
+                rmdir _gh_pages/branches 2>/dev/null || true
+              fi
+              COMMIT_MSG="deploy: remove preview for deleted branch ${BRANCH_NAME} (${SLUG})"
+              ;;
+            *)
+              echo "::error::Unknown mode: $MODE"
+              exit 1
+              ;;
+          esac
+
+          git -C _gh_pages add -A
+          if git -C _gh_pages diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git -C _gh_pages commit -m "$COMMIT_MSG"
+            git -C _gh_pages push origin gh-pages
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          rm -rf _gh_pages/.git
+
       - name: Configure GitHub Pages
+        if: steps.meta.outputs.mode != 'cleanup' || steps.sync.outputs.changed == 'true'
         uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
+        if: steps.meta.outputs.mode != 'cleanup' || steps.sync.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: 'dist'
+          path: '_gh_pages'
 
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.meta.outputs.mode != 'cleanup' || steps.sync.outputs.changed == 'true'
         uses: actions/deploy-pages@v5
+
+      - name: Write deployment summary
+        id: summary
+        if: steps.meta.outputs.mode != 'cleanup' || steps.sync.outputs.changed == 'true'
+        env:
+          MODE: ${{ steps.meta.outputs.mode }}
+          TARGET_REF: ${{ steps.meta.outputs.ref }}
+          BRANCH_NAME: ${{ steps.meta.outputs.branch_name }}
+          SLUG: ${{ steps.meta.outputs.slug }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+
+          BASE_URL="${PAGE_URL%/}/"
+          if [ "$MODE" = "preview" ]; then
+            DEPLOY_URL="${BASE_URL}branches/${SLUG}/"
+            echo "### Branch preview deployed" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Branch:** \`${BRANCH_NAME}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **URL:** ${DEPLOY_URL}" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$MODE" = "release" ]; then
+            DEPLOY_URL="${BASE_URL}"
+            echo "### Release published" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Ref:** \`${TARGET_REF}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **URL:** ${DEPLOY_URL}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            DEPLOY_URL="${BASE_URL}"
+            echo "### Branch preview removed" >> "$GITHUB_STEP_SUMMARY"
+            echo "- **Deleted branch:** \`${BRANCH_NAME}\` (\`branches/${SLUG}/\`)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          echo "deploy_url=${DEPLOY_URL}" >> "$GITHUB_OUTPUT"

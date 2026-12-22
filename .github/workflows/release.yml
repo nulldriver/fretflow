@@ -11,12 +11,14 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: write
-
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
     env:
       # Required because this repository uses Git's SHA-256 object format
       GIT_DEFAULT_HASH: sha256
@@ -110,3 +112,15 @@ jobs:
           else
             gh release create "$TAG" --title "$TAG" "${ARGS[@]}"
           fi
+
+  deploy_pages:
+    needs: release
+    if: needs.release.outputs.prerelease != 'true'
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      mode: release
+      ref: ${{ needs.release.outputs.tag }}
