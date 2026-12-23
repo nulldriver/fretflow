@@ -1,6 +1,6 @@
-# Contributing to FretFlow
+# Contributing to StringHabit
 
-Thanks for your interest in contributing to FretFlow! This guide covers local setup, code quality checks, commit conventions, and the pull request workflow.
+Thanks for your interest in contributing to StringHabit! This guide covers local setup, code quality checks, commit conventions, and the pull request workflow.
 
 ## Prerequisites
 
@@ -66,7 +66,7 @@ Examples:
 
 ## Changelog
 
-FretFlow maintains [`CHANGELOG.md`](CHANGELOG.md) following [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+StringHabit maintains [`CHANGELOG.md`](CHANGELOG.md) following [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Record **user-facing** changes under `## [Unreleased]` using the standard categories: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, and `Security`.
 - Keep entries concise and user-focused, and update them in the same pull request as the change.
@@ -74,7 +74,7 @@ FretFlow maintains [`CHANGELOG.md`](CHANGELOG.md) following [Keep a Changelog 1.
 
 ## Deployments & Branch Previews
 
-FretFlow is hosted on GitHub Pages via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) and [`.github/workflows/release.yml`](.github/workflows/release.yml):
+StringHabit is hosted on GitHub Pages via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) and [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
 - **Production (`/`)** updates only when a stable (non-prerelease) `v*.*.*` GitHub Release is published.
 - **Branch previews (`/branches/<slug>/`)** are built and deployed automatically on every push to a branch (including `main`), with branch names lowercased and sanitized into URL-safe slugs (for example, `feat/chord-trainer` → `/branches/feat-chord-trainer/`). The live preview link is posted in the workflow run summary.
@@ -87,4 +87,4 @@ Use the issue templates under `.github/ISSUE_TEMPLATE/` for bug reports and feat
 
 ## License
 
-By contributing to FretFlow, you agree that your contributions will be licensed under the [Apache License 2.0](LICENSE).
+By contributing to StringHabit, you agree that your contributions will be licensed under the [Apache License 2.0](LICENSE).

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-23
+
+### Changed
+
+- Renamed the app from **FretFlow** to **StringHabit** and configured the `stringhabit.com` custom domain.
+
 ## [2.1.0] - 2026-12-22
 
 ### Added
@@ -51,7 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Responsive layouts for tablet and phone viewports, welcome onboarding modal with Help button, Feedback dialog with GitHub issue templates, and GitHub Actions workflow for GitHub Pages deployment.
 - Extracted Stitch design system (`.stitch/DESIGN.md`), project metadata (`.stitch/metadata.json`), and static UI state snapshots for v2 design iteration.
 
-[unreleased]: https://github.com/nulldriver/fretflow/compare/v2.1.0...HEAD
-[2.1.0]: https://github.com/nulldriver/fretflow/compare/v2.0.0...v2.1.0
-[2.0.0]: https://github.com/nulldriver/fretflow/compare/v1.0.0...v2.0.0
-[1.0.0]: https://github.com/nulldriver/fretflow/releases/tag/v1.0.0
+[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/nulldriver/stringhabit/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/nulldriver/stringhabit/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/nulldriver/stringhabit/compare/v1.0.0...v2.0.0
+[1.0.0]: https://github.com/nulldriver/stringhabit/releases/tag/v1.0.0

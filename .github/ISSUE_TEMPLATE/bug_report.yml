@@ -1,5 +1,5 @@
 name: Bug report
-description: Report something that isn't working in FretFlow.
+description: Report something that isn't working in StringHabit.
 labels: [bug]
 body:
   - type: textarea
@@ -8,7 +8,7 @@ body:
       label: Steps to reproduce
       description: Include the mode (Learn or Test) and any relevant settings, such as selected strings, note filters, or flash speed.
       placeholder: |
-        1. Open FretFlow and select ...
+        1. Open StringHabit and select ...
         2. Click or press ...
         3. Observe ...
     validations:

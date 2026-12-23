@@ -12,9 +12,10 @@ import {
   type TuningPresetId,
 } from '../data/presets';
 
-const STORAGE_KEY = 'fretflow_prefs_v1';
+const STORAGE_KEY = 'stringhabit_prefs_v1';
+const LEGACY_STORAGE_KEY = 'fretflow_prefs_v1';
 
-export interface FretFlowPrefs {
+export interface StringHabitPrefs {
   readonly selectedStrings: number[];
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
@@ -31,7 +32,7 @@ export interface FretFlowPrefs {
   readonly metroAccentBeat1: boolean;
 }
 
-const DEFAULT_PREFS: FretFlowPrefs = {
+const DEFAULT_PREFS: StringHabitPrefs = {
   selectedStrings: [6],
   noteFilter: 'all',
   accidentalStyle: 'sharp',
@@ -61,9 +62,9 @@ function snapToNearestMs(value: number, allowed: readonly number[]): number {
   return best;
 }
 
-function loadPrefs(): FretFlowPrefs {
+function loadPrefs(): StringHabitPrefs {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return DEFAULT_PREFS;
     const saved = JSON.parse(raw) as Record<string, unknown>;
 
@@ -148,7 +149,7 @@ function loadPrefs(): FretFlowPrefs {
 }
 
 export function usePersistentPrefs() {
-  const [prefs, setPrefs] = useState<FretFlowPrefs>(() => loadPrefs());
+  const [prefs, setPrefs] = useState<StringHabitPrefs>(() => loadPrefs());
 
   useEffect(() => {
     guitarAudio.setEnabled(prefs.soundEnabled);
@@ -167,7 +168,7 @@ export function usePersistentPrefs() {
     }
   }, [prefs]);
 
-  const updatePrefs = useCallback((patch: Partial<FretFlowPrefs>) => {
+  const updatePrefs = useCallback((patch: Partial<StringHabitPrefs>) => {
     setPrefs((prev) => ({ ...prev, ...patch }));
   }, []);
 

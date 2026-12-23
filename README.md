@@ -1,4 +1,4 @@
-# FretFlow — Guitar Fretboard Note Trainer
+# StringHabit — Guitar Fretboard Note Trainer
 
 An interactive web application built with **React 19**, **Vite**, **TypeScript**, and **Tailwind CSS v4** for mastering the notes across all 6 guitar strings from the open strings (`0`) up to the `12th` fret.
 
