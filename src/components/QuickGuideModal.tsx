@@ -29,7 +29,7 @@ export const QuickGuideModal: React.FC<QuickGuideModalProps> = ({ open, onClose 
       }}
       className="app-dialog bg-surface text-ink-primary dark:bg-surface dark:text-ink-primary m-auto w-[min(28rem,calc(100%-2rem))] rounded-lg border border-white/16 p-5.5 shadow-[0_20px_50px_rgba(0,0,0,0.55)] dark:border-white/16"
     >
-      <h2 className="m-0 mb-2 text-[1.15rem] font-bold">FretFlow Quick Guide</h2>
+      <h2 className="m-0 mb-2 text-[1.15rem] font-bold">StringHabit Quick Guide</h2>
       <p className="text-ink-secondary dark:text-ink-secondary m-0 mb-3.5 text-[0.9rem] leading-[1.5]">
         Master guitar fretboard note locations from open strings through the 12th fret.
       </p>

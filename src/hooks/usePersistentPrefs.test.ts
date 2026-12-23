@@ -9,7 +9,8 @@ vi.mock('../engine/audio', () => ({
   },
 }));
 
-const STORAGE_KEY = 'fretflow_prefs_v1';
+const STORAGE_KEY = 'stringhabit_prefs_v1';
+const LEGACY_STORAGE_KEY = 'fretflow_prefs_v1';
 
 describe('usePersistentPrefs', () => {
   beforeEach(() => {
@@ -91,5 +92,26 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.selectedStrings).toEqual([6]);
     expect(result.current.prefs.metroBpm).toBe(100);
     expect(result.current.prefs.recallMs).toBe(2500);
+  });
+
+  it('migrates preferences saved under the legacy fretflow_prefs_v1 key', () => {
+    localStorage.setItem(
+      LEGACY_STORAGE_KEY,
+      JSON.stringify({
+        selectedStrings: [5, 4],
+        accidentalStyle: 'flat',
+        metroBpm: 140,
+      }),
+    );
+
+    const { result } = renderHook(() => usePersistentPrefs());
+    expect(result.current.prefs.selectedStrings).toEqual([5, 4]);
+    expect(result.current.prefs.accidentalStyle).toBe('flat');
+    expect(result.current.prefs.metroBpm).toBe(140);
+
+    const migrated = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Record<string, unknown>;
+    expect(migrated.selectedStrings).toEqual([5, 4]);
+    expect(migrated.accidentalStyle).toBe('flat');
+    expect(migrated.metroBpm).toBe(140);
   });
 });

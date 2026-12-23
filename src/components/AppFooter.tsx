@@ -1,6 +1,6 @@
 import React from 'react';
 
-const REPO_URL = 'https://github.com/nulldriver/fretflow';
+const REPO_URL = 'https://github.com/nulldriver/stringhabit';
 
 export interface AppFooterProps {
   readonly version?: string;
@@ -32,7 +32,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({
         rel="noreferrer"
         className="hover:text-ink-secondary dark:hover:text-ink-secondary transition-colors"
       >
-        FretFlow {displayVersion}
+        StringHabit {displayVersion}
       </a>
 
       {isPreview && (

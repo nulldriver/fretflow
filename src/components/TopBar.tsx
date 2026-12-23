@@ -95,7 +95,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <h1 className="text-ink-primary dark:text-ink-primary m-0 text-[1.1rem] font-bold tracking-[-0.02em]">
-            FretFlow
+            StringHabit
           </h1>
           <span className="text-ink-secondary dark:text-ink-secondary rounded-full border border-white/8 bg-white/5 px-2 py-0.5 text-[0.72rem] font-semibold dark:border-white/8 dark:bg-white/5">
             {currentTab.brandTag}
