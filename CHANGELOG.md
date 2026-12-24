@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Added the StringHabit fretboard favicon (`favicon.svg`, `favicon.ico`), Apple touch icon, and web app manifest icons.
+- Added selectable fretboard wood color options (**Ebony**, **Rosewood**, **Pau Ferro**, **Roasted Maple**, and **Maple**) in **Settings → Fretboard** with wood-grain textures, matched inlay styles, high-contrast string tuning on lighter woods, and persistent preference saving.
+
+### Changed
+
+- Replaced the top-bar `?` Quick Guide button with a **Settings** gear icon containing collapsible **About StringHabit** and **Fretboard** sections.
+- Changed the top-bar **Sound On** / **Muted** toggle to a compact speaker icon (with a slash through the speaker when muted).
+
+### Fixed
+
+- Repositioned the 12th-fret double inlay markers to sit centered between strings 2–3 and strings 4–5 instead of directly behind strings 2 and 5.
 
 ## [2.2.0] - 2026-12-23
 

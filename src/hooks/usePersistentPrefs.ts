@@ -4,8 +4,11 @@ import type { AccidentalStyle, NoteFilter, TunerMode } from '../engine/theory';
 import {
   BPM_MAX,
   BPM_MIN,
+  DEFAULT_FRETBOARD_WOOD,
   FLASH_PACE_PRESETS,
   RECALL_DELAY_PRESETS,
+  isFretboardWoodId,
+  type FretboardWoodId,
   type QuizType,
   type SubdivisionValue,
   type TimeSignatureId,
@@ -30,6 +33,7 @@ export interface StringHabitPrefs {
   readonly metroTimeSig: TimeSignatureId;
   readonly metroSubdiv: SubdivisionValue;
   readonly metroAccentBeat1: boolean;
+  readonly fretboardWood: FretboardWoodId;
 }
 
 const DEFAULT_PREFS: StringHabitPrefs = {
@@ -47,6 +51,7 @@ const DEFAULT_PREFS: StringHabitPrefs = {
   metroTimeSig: '4/4',
   metroSubdiv: 1,
   metroAccentBeat1: true,
+  fretboardWood: DEFAULT_FRETBOARD_WOOD,
 };
 
 function snapToNearestMs(value: number, allowed: readonly number[]): number {
@@ -127,6 +132,10 @@ function loadPrefs(): StringHabitPrefs {
     const metroSubdiv: SubdivisionValue =
       saved.metroSubdiv === 2 || saved.metroSubdiv === 3 ? saved.metroSubdiv : 1;
 
+    const fretboardWood: FretboardWoodId = isFretboardWoodId(saved.fretboardWood)
+      ? saved.fretboardWood
+      : DEFAULT_PREFS.fretboardWood;
+
     return {
       selectedStrings: selectedStrings.length > 0 ? selectedStrings : [6],
       noteFilter,
@@ -142,6 +151,7 @@ function loadPrefs(): StringHabitPrefs {
       metroTimeSig,
       metroSubdiv,
       metroAccentBeat1: typeof saved.metroAccentBeat1 === 'boolean' ? saved.metroAccentBeat1 : true,
+      fretboardWood,
     };
   } catch {
     return DEFAULT_PREFS;

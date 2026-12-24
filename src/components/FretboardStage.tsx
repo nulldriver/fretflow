@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { FRET_NUMBERS } from '../data/presets';
+import { FRET_NUMBERS, type FretboardWoodId } from '../data/presets';
 import {
   INLAY_DOUBLE_FRETS,
   INLAY_SINGLE_FRETS,
@@ -23,6 +23,7 @@ export interface FretboardStageProps {
   readonly selectedStrings: readonly number[];
   readonly noteFilter: NoteFilter;
   readonly accidentalStyle: AccidentalStyle;
+  readonly fretboardWood: FretboardWoodId;
   readonly peekNotes: boolean;
   readonly learnRunning: boolean;
   readonly learnPhase: LearnPhase;
@@ -66,6 +67,7 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
   selectedStrings,
   noteFilter,
   accidentalStyle,
+  fretboardWood,
   peekNotes,
   learnRunning,
   learnPhase,
@@ -271,8 +273,8 @@ export const FretboardStage: React.FC<FretboardStageProps> = ({
             ))}
           </div>
 
-          {/* Rosewood Neck */}
-          <div className="fretboard-wood">
+          {/* Guitar Neck */}
+          <div className="fretboard-wood" data-wood={fretboardWood}>
             {/* Background Columns & Inlays */}
             <div
               className="fret-columns-layer fret-grid-template pointer-events-none absolute inset-0"
