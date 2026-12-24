@@ -146,10 +146,9 @@ export function useMetronome({
       const audioCtx = guitarAudio.ensureClockContext();
       if (audioCtx) {
         const now = audioCtx.currentTime;
-        const queue = visualQueueRef.current;
         let latestBeat: number | null = null;
-        while (queue.length > 0 && queue[0].time <= now + 0.01) {
-          const event = queue.shift()!;
+        while (visualQueueRef.current.length > 0 && visualQueueRef.current[0].time <= now + 0.01) {
+          const event = visualQueueRef.current.shift()!;
           if (!event.isSubdivision) {
             latestBeat = event.beatIndex;
           }
@@ -191,9 +190,14 @@ export function useMetronome({
       bpmRef.current = clamped;
       onBpmChange(clamped);
       guitarAudio.cancelScheduledClicks?.(boundaryTime);
-      visualQueueRef.current = visualQueueRef.current.filter(
-        (event) => event.time <= boundaryTime + 0.0005,
-      );
+      const queue = visualQueueRef.current;
+      let writeIdx = 0;
+      for (let i = 0; i < queue.length; i++) {
+        if (queue[i].time <= boundaryTime + 0.0005) {
+          queue[writeIdx++] = queue[i];
+        }
+      }
+      queue.length = writeIdx;
       const beats = TIME_SIGNATURE_MAP[timeSigRef.current].beats;
       const totalSteps = beats * subdivRef.current;
       nextStepTimeRef.current = boundaryTime + 60 / clamped / subdivRef.current;

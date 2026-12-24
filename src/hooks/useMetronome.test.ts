@@ -220,4 +220,46 @@ describe('useMetronome', () => {
 
     expect(onVisualTick).not.toHaveBeenCalled();
   });
+
+  it('prunes queued old-tempo ticks in place when transitionBpmAt runs mid-frame', () => {
+    const receivedTicks: number[] = [];
+    let transitioned = false;
+
+    const { result } = renderHook(() =>
+      useMetronome({
+        bpm: 240, // 0.25s per beat -> two ticks fit near the boundary
+        timeSignature: '4/4',
+        subdivision: 3, // ~83ms per step -> 2 steps queued inside 100ms lookahead
+        accentBeat1: true,
+        onBpmChange: vi.fn(),
+        onVisualTick: (tick) => {
+          receivedTicks.push(tick.stepInBar);
+          if (!transitioned) {
+            transitioned = true;
+            result.current.transitionBpmAt(180, tick.time, tick.stepInBar);
+          }
+        },
+      }),
+    );
+
+    act(() => {
+      result.current.start();
+      // Schedule first step (0.04s), then advance clock so second step (~0.123s) is also queued
+      vi.advanceTimersByTime(25);
+      currentTime = 0.04;
+      vi.advanceTimersByTime(25);
+    });
+    expect(vi.mocked(guitarAudio.scheduleMetronomeClick).mock.calls.length).toBeGreaterThanOrEqual(
+      2,
+    );
+
+    // Delayed frame makes both queued ticks due simultaneously (both <= 0.15s overdue)
+    act(() => {
+      currentTime = 0.14;
+      flushRaf();
+    });
+
+    expect(transitioned).toBe(true);
+    expect(receivedTicks).toEqual([0]);
+  });
 });
