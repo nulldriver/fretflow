@@ -42,4 +42,34 @@ describe('RoutineEditorModal', () => {
     expect(saved.steps[0].category).toBe('spider');
     expect(saved.steps[1].category).toBe('major-3nps');
   });
+
+  it('normalizes an out-of-range BPM input to the clamped value so Save Routine is not blocked', () => {
+    const onSave = vi.fn();
+
+    render(
+      <RoutineEditorModal
+        open={true}
+        initialRoutine={null}
+        accidentalStyle="sharp"
+        subdivision={1}
+        beatsPerBar={4}
+        onSave={onSave}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const nameInput = screen.getByPlaceholderText('e.g. Morning Warmup');
+    fireEvent.change(nameInput, { target: { value: 'Max Tempo Test' } });
+
+    const bpmInput = screen.getByLabelText('Custom BPM value') as HTMLInputElement;
+    fireEvent.change(bpmInput, { target: { value: '300' } });
+    fireEvent.click(screen.getByRole('button', { name: '+ Add BPM' }));
+
+    expect(bpmInput.value).toBe('220');
+    expect(bpmInput.checkValidity()).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][0].tempoLevels).toEqual([110, 176, 220, 220]);
+  });
 });

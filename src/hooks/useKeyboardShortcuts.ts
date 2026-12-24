@@ -30,7 +30,7 @@ export function useKeyboardShortcuts({
 }: UseKeyboardShortcutsParams): void {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (dialogOpen) return;
+      if (dialogOpen || e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -53,7 +53,8 @@ export function useKeyboardShortcuts({
         return;
       }
 
-      const isButtonFocused = tag === 'BUTTON';
+      const isButtonFocused =
+        tag === 'BUTTON' || (target instanceof Element && target.getAttribute('role') === 'button');
 
       if (activeView === 'learn') {
         if (e.code === 'Space' && !isButtonFocused) {

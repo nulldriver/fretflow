@@ -141,7 +141,7 @@ export function usePracticeRoutine({
       if (prev.phase === 'count-in') {
         if (prev.countInRemainingSteps > 0) {
           const nextRemaining = prev.countInRemainingSteps - 1;
-          const nextCountBeat = !tick.isSubdivision ? tick.beatIndex + 1 : prev.countInBeat;
+          const nextCountBeat = !tick.isSubdivision ? prev.countInBeat + 1 : prev.countInBeat;
           commit({
             ...prev,
             countInRemainingSteps: nextRemaining,
@@ -201,24 +201,33 @@ export function usePracticeRoutine({
         return;
       }
 
-      // Advance to next tempo round
+      // Advance to next tempo round seamlessly on the existing beat clock
       if (prev.tempoRoundIndex + 1 < currentRoutine.tempoLevels.length) {
         const nextRoundIdx = prev.tempoRoundIndex + 1;
         const nextBpm = currentRoutine.tempoLevels[nextRoundIdx];
-        const totalCountSteps = tick.beatsPerBar * subdivRef.current;
-        commit({
-          phase: countInRef.current ? 'count-in' : 'playing',
-          tempoRoundIndex: nextRoundIdx,
-          segmentIndex: 0,
-          noteIndex: -1,
-          countInBeat: 0,
-          countInRemainingSteps: countInRef.current ? totalCountSteps : 0,
-          activeNote: null,
-          inspectedNote: null,
-          pluckedStringNumber: prev.pluckedStringNumber,
-          pluckSeq: prev.pluckSeq,
-        });
-        onRestartWithBpm(nextBpm);
+        const firstSeg = currentSegments[0];
+        if (!firstSeg || firstSeg.sequence.length === 0) return;
+
+        onSetBpm(nextBpm);
+
+        if (countInRef.current) {
+          const totalCountSteps = tick.beatsPerBar * subdivRef.current;
+          commit({
+            phase: 'count-in',
+            tempoRoundIndex: nextRoundIdx,
+            segmentIndex: 0,
+            noteIndex: -1,
+            countInBeat: tick.isSubdivision ? 0 : 1,
+            countInRemainingSteps: Math.max(0, totalCountSteps - 1),
+            activeNote: null,
+            inspectedNote: null,
+            pluckedStringNumber: prev.pluckedStringNumber,
+            pluckSeq: prev.pluckSeq,
+          });
+          return;
+        }
+
+        commit(emitNote(prev, nextRoundIdx, 0, 0, firstSeg.sequence[0]));
         return;
       }
 
@@ -233,7 +242,7 @@ export function usePracticeRoutine({
       });
       onStopMetronome();
     },
-    [commit, emitNote, onRestartWithBpm, onStopMetronome],
+    [commit, emitNote, onSetBpm, onStopMetronome],
   );
 
   const startFrom = useCallback(
@@ -472,14 +481,20 @@ export function usePracticeRoutine({
     const maxSeg = Math.max(0, segments.length - 1);
     const maxRound = Math.max(0, (routine?.tempoLevels.length ?? 1) - 1);
     if (prev.segmentIndex > maxSeg || prev.tempoRoundIndex > maxRound) {
+      const wasActive = prev.phase === 'playing' || prev.phase === 'count-in';
       commit({
         ...prev,
         phase: 'idle',
         segmentIndex: Math.min(prev.segmentIndex, maxSeg),
         tempoRoundIndex: Math.min(prev.tempoRoundIndex, maxRound),
         noteIndex: -1,
+        countInBeat: 0,
+        countInRemainingSteps: 0,
         activeNote: null,
       });
+      if (wasActive) {
+        onStopMetronome();
+      }
     }
   }, [routineId, segments.length, routine?.tempoLevels.length, commit, onStopMetronome]);
 

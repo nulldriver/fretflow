@@ -60,6 +60,7 @@ export function useMetronome({
   const nextStepIndexRef = useRef(0);
   const schedulerIdRef = useRef<number | null>(null);
   const rafIdRef = useRef<number | null>(null);
+  const sessionIdRef = useRef(0);
   const visualQueueRef = useRef<VisualBeatEvent[]>([]);
   const tapTimesRef = useRef<number[]>([]);
 
@@ -70,6 +71,7 @@ export function useMetronome({
   onVisualTickRef.current = onVisualTick;
 
   const stopLoops = useCallback(() => {
+    sessionIdRef.current += 1;
     if (schedulerIdRef.current !== null) {
       window.clearInterval(schedulerIdRef.current);
       schedulerIdRef.current = null;
@@ -114,13 +116,14 @@ export function useMetronome({
     if (!ctx) return;
 
     stopLoops();
+    const sessionId = sessionIdRef.current;
     runningRef.current = true;
     nextStepIndexRef.current = 0;
     nextStepTimeRef.current = ctx.currentTime + 0.04;
     setIsRunning(true);
 
     schedulerIdRef.current = window.setInterval(() => {
-      if (!runningRef.current) return;
+      if (!runningRef.current || sessionIdRef.current !== sessionId) return;
       const audioCtx = guitarAudio.ensureClockContext();
       if (!audioCtx) return;
 
@@ -138,7 +141,7 @@ export function useMetronome({
     }, LOOKAHEAD_MS);
 
     const visualTick = () => {
-      if (!runningRef.current) return;
+      if (!runningRef.current || sessionIdRef.current !== sessionId) return;
       const audioCtx = guitarAudio.ensureClockContext();
       if (audioCtx) {
         const now = audioCtx.currentTime;
@@ -150,11 +153,13 @@ export function useMetronome({
             latestBeat = event.beatIndex;
           }
           onVisualTickRef.current?.(event);
+          if (!runningRef.current || sessionIdRef.current !== sessionId) return;
         }
         if (latestBeat !== null) {
           setActiveBeatIndex(latestBeat);
         }
       }
+      if (!runningRef.current || sessionIdRef.current !== sessionId) return;
       rafIdRef.current = requestAnimationFrame(visualTick);
     };
     rafIdRef.current = requestAnimationFrame(visualTick);
@@ -187,7 +192,9 @@ export function useMetronome({
 
   const setBpm = useCallback(
     (next: number) => {
-      onBpmChange(clampBpm(next));
+      const clamped = clampBpm(next);
+      bpmRef.current = clamped;
+      onBpmChange(clamped);
     },
     [onBpmChange],
   );

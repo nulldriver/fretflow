@@ -82,8 +82,30 @@ describe('useRoutineLibrary', () => {
     expect(result.current.activeRoutine?.id).toBe(DEFAULT_MORNING_ROUTINE.id);
   });
 
+  it('preserves an explicitly emptied routine library across reloads', () => {
+    const first = renderHook(() => useRoutineLibrary());
+    const id = first.result.current.activeRoutine!.id;
+
+    act(() => {
+      first.result.current.deleteRoutine(id);
+    });
+    expect(first.result.current.routines).toHaveLength(0);
+    first.unmount();
+
+    const reloaded = renderHook(() => useRoutineLibrary());
+    expect(reloaded.result.current.routines).toHaveLength(0);
+    expect(reloaded.result.current.activeRoutine).toBeNull();
+  });
+
   it('recovers gracefully from malformed JSON in localStorage', () => {
     localStorage.setItem(STORAGE_KEY, '{corrupt json');
+    const { result } = renderHook(() => useRoutineLibrary());
+    expect(result.current.routines).toHaveLength(1);
+    expect(result.current.activeRoutine?.id).toBe(DEFAULT_MORNING_ROUTINE.id);
+  });
+
+  it('falls back to Morning Warmup when stored routines payload is invalid', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ routines: 'invalid' }));
     const { result } = renderHook(() => useRoutineLibrary());
     expect(result.current.routines).toHaveLength(1);
     expect(result.current.activeRoutine?.id).toBe(DEFAULT_MORNING_ROUTINE.id);

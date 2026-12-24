@@ -77,4 +77,28 @@ describe('useKeyboardShortcuts', () => {
     expect(dialogHandlers.onToggleRoutine).not.toHaveBeenCalled();
     expect(dialogHandlers.onNextRoutineStep).not.toHaveBeenCalled();
   });
+
+  it('ignores Space events on focused role="button" elements or already-handled events', () => {
+    const handlers = setup('practice');
+
+    const cell = document.createElement('div');
+    cell.setAttribute('role', 'button');
+    document.body.appendChild(cell);
+
+    cell.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'Space', bubbles: true, cancelable: true }),
+    );
+    expect(handlers.onToggleRoutine).not.toHaveBeenCalled();
+
+    const prevented = new KeyboardEvent('keydown', {
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    });
+    prevented.preventDefault();
+    window.dispatchEvent(prevented);
+    expect(handlers.onToggleRoutine).not.toHaveBeenCalled();
+
+    cell.remove();
+  });
 });

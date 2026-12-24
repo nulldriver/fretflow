@@ -33,10 +33,22 @@ function loadRoutineLibrary(): StoredRoutineLibrary {
       return { routines: [starter], activeRoutineId: starter.id };
     }
 
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    const rawRoutines = Array.isArray(parsed.routines) ? parsed.routines : [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') {
+      const starter = cloneDefaultRoutine();
+      return { routines: [starter], activeRoutineId: starter.id };
+    }
+    const obj = parsed as Record<string, unknown>;
+    if (!Array.isArray(obj.routines)) {
+      const starter = cloneDefaultRoutine();
+      return { routines: [starter], activeRoutineId: starter.id };
+    }
+    if (obj.routines.length === 0) {
+      return { routines: [], activeRoutineId: null };
+    }
+
     const routines: PracticeRoutine[] = [];
-    for (const entry of rawRoutines) {
+    for (const entry of obj.routines) {
       const clean = sanitizeRoutine(entry);
       if (clean) routines.push(clean);
     }
@@ -46,8 +58,7 @@ function loadRoutineLibrary(): StoredRoutineLibrary {
       return { routines: [starter], activeRoutineId: starter.id };
     }
 
-    const requestedActive =
-      typeof parsed.activeRoutineId === 'string' ? parsed.activeRoutineId : null;
+    const requestedActive = typeof obj.activeRoutineId === 'string' ? obj.activeRoutineId : null;
     const activeRoutineId = routines.some((r) => r.id === requestedActive)
       ? requestedActive
       : routines[0].id;

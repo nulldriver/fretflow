@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   SUBDIVISION_OPTIONS,
   TIME_SIGNATURES,
@@ -96,6 +96,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [editingRoutine, setEditingRoutine] = useState<PracticeRoutine | null>(null);
 
   const beats = TIME_SIGNATURE_MAP[timeSignature].beats;
+
+  useEffect(() => {
+    return () => {
+      onRoutineEditorOpenChange(false);
+    };
+  }, [onRoutineEditorOpenChange]);
 
   const openEditor = (routine: PracticeRoutine | null) => {
     setEditingRoutine(routine);

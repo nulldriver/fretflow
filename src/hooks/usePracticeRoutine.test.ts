@@ -137,7 +137,7 @@ describe('usePracticeRoutine', () => {
     expect(result.current.state.activeNote?.stringNumber).toBe(6);
     expect(result.current.state.activeNote?.fret).toBe(5);
 
-    // Play remaining 11 notes -> next tick advances to Tempo Round 2 (176 BPM)
+    // Play remaining 11 notes -> next tick advances seamlessly to Tempo Round 2 (176 BPM)
     for (let i = 1; i < 12; i++) {
       act(() => {
         result.current.handleMetronomeTick(makeTick(i % 4));
@@ -146,10 +146,95 @@ describe('usePracticeRoutine', () => {
     act(() => {
       result.current.handleMetronomeTick(makeTick(0));
     });
-    expect(onRestartWithBpm).toHaveBeenLastCalledWith(176);
+    expect(onSetBpm).toHaveBeenCalledWith(176);
+    expect(onRestartWithBpm).toHaveBeenCalledTimes(1); // Only initial manual start
     expect(result.current.state.tempoRoundIndex).toBe(1);
     expect(result.current.state.segmentIndex).toBe(0);
     expect(result.current.state.phase).toBe('count-in');
+    expect(result.current.state.countInBeat).toBe(1);
+
+    // Remaining 3 count-in ticks keep counting 2, 3, 4
+    for (let b = 1; b < 4; b++) {
+      act(() => {
+        result.current.handleMetronomeTick(makeTick(b));
+      });
+      expect(result.current.state.phase).toBe('count-in');
+      expect(result.current.state.countInBeat).toBe(b + 1);
+    }
+    // Next tick begins playing note 0 of round 2
+    act(() => {
+      result.current.handleMetronomeTick(makeTick(0));
+    });
+    expect(result.current.state.phase).toBe('playing');
+    expect(result.current.state.noteIndex).toBe(0);
+  });
+
+  it('tracks count-in beats relatively even when starting mid-bar', () => {
+    const { result } = renderHook(() =>
+      usePracticeRoutine({
+        routine: MINI_ROUTINE,
+        accidentalStyle: 'sharp',
+        timeSignature: '4/4',
+        subdivision: 1,
+        countInEnabled: true,
+        guideToneEnabled: false,
+        onStartMetronome: vi.fn(),
+        onStopMetronome: vi.fn(),
+        onRestartWithBpm: vi.fn(),
+        onSetBpm: vi.fn(),
+      }),
+    );
+
+    act(() => {
+      result.current.start();
+    });
+
+    // Simulate metronome bar indices starting on beat 2 (index 1): 1, 2, 3, 0
+    const expected = [1, 2, 3, 4];
+    [1, 2, 3, 0].forEach((barBeatIndex, i) => {
+      act(() => {
+        result.current.handleMetronomeTick(makeTick(barBeatIndex));
+      });
+      expect(result.current.state.countInBeat).toBe(expected[i]);
+    });
+  });
+
+  it('stops the metronome when editing removes the active segment or tempo round mid-playback', () => {
+    const onStopMetronome = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ routine }) =>
+        usePracticeRoutine({
+          routine,
+          accidentalStyle: 'sharp',
+          timeSignature: '4/4',
+          subdivision: 1,
+          countInEnabled: false,
+          guideToneEnabled: false,
+          onStartMetronome: vi.fn(),
+          onStopMetronome,
+          onRestartWithBpm: vi.fn(),
+          onSetBpm: vi.fn(),
+        }),
+      { initialProps: { routine: MINI_ROUTINE } },
+    );
+
+    act(() => {
+      result.current.selectSegment(1);
+      result.current.start();
+    });
+    expect(result.current.isActive).toBe(true);
+
+    // Edit routine in place to remove segment 1
+    const trimmedRoutine: PracticeRoutine = {
+      ...MINI_ROUTINE,
+      steps: [MINI_ROUTINE.steps[0]],
+    };
+    rerender({ routine: trimmedRoutine });
+
+    expect(result.current.state.phase).toBe('idle');
+    expect(result.current.state.segmentIndex).toBe(0);
+    expect(onStopMetronome).toHaveBeenCalledTimes(1);
   });
 
   it('plays guide tones when enabled, jumps without count-in, and completes final round', () => {

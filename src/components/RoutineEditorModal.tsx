@@ -168,10 +168,13 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
 
   const canSave = name.trim().length > 0 && tempoLevels.length > 0 && steps.length > 0;
 
-  const addTempoLevel = (rawValue: number) => {
+  const addTempoLevel = (rawValue: number, syncInput = false) => {
     if (!Number.isFinite(rawValue)) return;
     const clamped = clampBpm(rawValue);
     setTempoLevels((prev) => [...prev, clamped]);
+    if (syncInput) {
+      setBpmInput(String(clamped));
+    }
   };
 
   const moveTempo = (index: number, delta: number) => {
@@ -360,12 +363,19 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                   max={BPM_MAX}
                   value={bpmInput}
                   onChange={(e) => setBpmInput(e.target.value)}
+                  onBlur={() => {
+                    if (bpmInput.trim() === '') return;
+                    const parsed = Number(bpmInput);
+                    if (Number.isFinite(parsed)) {
+                      setBpmInput(String(clampBpm(parsed)));
+                    }
+                  }}
                   aria-label="Custom BPM value"
                   className="bg-surface text-ink-primary focus:border-emerald w-[80px] rounded-sm border border-white/14 px-2.5 py-1.5 font-mono text-[0.82rem] outline-none"
                 />
                 <button
                   type="button"
-                  onClick={() => addTempoLevel(Number(bpmInput))}
+                  onClick={() => addTempoLevel(Number(bpmInput), true)}
                   className="bg-elevated text-ink-primary hover:border-emerald hover:text-emerald rounded-sm border border-white/14 px-3 py-1.5 text-[0.78rem] font-semibold"
                 >
                   + Add BPM

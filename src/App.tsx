@@ -127,8 +127,11 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       if (nextView !== 'tuner' && tuner.isListening) {
         tuner.stopMic();
       }
-      if (nextView !== 'practice' && practiceRoutine.isActive) {
-        practiceRoutine.stop();
+      if (nextView !== 'practice') {
+        setRoutineEditorOpen(false);
+        if (practiceRoutine.isActive) {
+          practiceRoutine.stop();
+        }
       }
       if (nextView === 'practice' && metronome.isRunning && !practiceRoutine.isActive) {
         metronome.stop();
