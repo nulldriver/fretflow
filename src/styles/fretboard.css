@@ -90,15 +90,6 @@
   opacity: 0.48;
 }
 
-.fretboard-wood[data-wood='roasted-maple'] .string-row.focused {
-  background: linear-gradient(
-    90deg,
-    rgba(15, 23, 42, 0.16) 0%,
-    rgba(15, 23, 42, 0.08) 50%,
-    rgba(15, 23, 42, 0.16) 100%
-  );
-}
-
 .fretboard-wood[data-wood='roasted-maple'] .string-wire {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.72);
 }
@@ -154,15 +145,6 @@
 
 .fretboard-wood[data-wood='maple'] .string-row.dimmed .string-wire {
   opacity: 0.48;
-}
-
-.fretboard-wood[data-wood='maple'] .string-row.focused {
-  background: linear-gradient(
-    90deg,
-    rgba(15, 23, 42, 0.18) 0%,
-    rgba(15, 23, 42, 0.1) 50%,
-    rgba(15, 23, 42, 0.18) 100%
-  );
 }
 
 .fretboard-wood[data-wood='maple'] .string-row.focused .string-wire {
@@ -238,23 +220,11 @@
   position: relative;
   height: 48px;
   align-items: center;
-  transition:
-    opacity 0.2s ease,
-    background-color 0.2s ease;
+  transition: opacity 0.2s ease;
 }
 
 .string-row.dimmed .string-wire {
   opacity: 0.35;
-}
-
-.string-row.focused {
-  opacity: 1;
-  background: linear-gradient(
-    90deg,
-    rgba(245, 158, 11, 0.08) 0%,
-    rgba(245, 158, 11, 0.04) 50%,
-    rgba(245, 158, 11, 0.08) 100%
-  );
 }
 
 .string-wire {

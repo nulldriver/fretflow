@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replaced the top-bar `?` Quick Guide button with a **Settings** gear icon containing collapsible **About StringHabit** and **Fretboard** sections.
 - Changed the top-bar **Sound On** / **Muted** toggle to a compact speaker icon (with a slash through the speaker when muted).
 - Restricted the **Metronome** keyboard shortcut to **`M`** only (removed `Space` from Metronome so `Space` stays dedicated to Learn and Practice drills).
+- Removed the focused string row background wash across all fretboard wood themes; focused strings remain highlighted by the amber string wire and string toggle badges.
 
 ### Fixed
 
