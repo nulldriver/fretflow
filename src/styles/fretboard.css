@@ -427,6 +427,62 @@
   z-index: 5;
 }
 
+/* Practice Routine fretboard guide dots & beat-synced note pucks */
+.routine-guide-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.35);
+  border: 1.5px solid rgba(226, 232, 240, 0.45);
+  pointer-events: none;
+  z-index: 4;
+  transition:
+    transform 0.14s ease,
+    opacity 0.14s ease;
+}
+
+.routine-guide-dot.root {
+  width: 14px;
+  height: 14px;
+  background: rgba(245, 158, 11, 0.28);
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.28);
+}
+
+.note-puck.peek.routine-root {
+  border-color: rgba(251, 191, 36, 0.85);
+  color: #fef3c7;
+}
+
+.note-puck.routine-ready {
+  background: rgba(56, 189, 248, 0.2);
+  color: #e0f2fe;
+  border: 2px solid #38bdf8;
+  box-shadow: 0 0 14px var(--cyan-glow);
+  z-index: 5;
+}
+
+.note-puck.routine-active {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  color: #052e1f;
+  border: 2px solid #d1fae5;
+  box-shadow:
+    0 0 20px var(--emerald-glow),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  z-index: 6;
+}
+
+.note-puck.routine-active.routine-root {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #0f131a;
+  border: 2px solid #fef3c7;
+  box-shadow:
+    0 0 22px var(--amber-glow),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  z-index: 6;
+}
+
 /* Dialog backdrop */
 .app-dialog::backdrop {
   background: rgba(0, 0, 0, 0.65);

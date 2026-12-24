@@ -10,11 +10,21 @@ import {
 
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD_SEC = 0.1;
+const OVERDUE_THRESHOLD_SEC = 0.15;
 const TAP_RESET_MS = 2200;
 const MAX_TAP_SAMPLES = 5;
 
 function clampBpm(bpm: number): number {
   return Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(bpm)));
+}
+
+export interface MetronomeTick {
+  readonly time: number;
+  readonly beatIndex: number;
+  readonly isSubdivision: boolean;
+  readonly subIndex: number;
+  readonly beatsPerBar: number;
+  readonly stepInBar: number;
 }
 
 interface UseMetronomeParams {
@@ -23,12 +33,10 @@ interface UseMetronomeParams {
   readonly subdivision: SubdivisionValue;
   readonly accentBeat1: boolean;
   readonly onBpmChange: (bpm: number) => void;
+  readonly onVisualTick?: (tick: MetronomeTick) => void;
 }
 
-interface VisualBeatEvent {
-  readonly time: number;
-  readonly beatIndex: number;
-}
+type VisualBeatEvent = MetronomeTick;
 
 export function useMetronome({
   bpm,
@@ -36,6 +44,7 @@ export function useMetronome({
   subdivision,
   accentBeat1,
   onBpmChange,
+  onVisualTick,
 }: UseMetronomeParams) {
   const [isRunning, setIsRunning] = useState(false);
   const [activeBeatIndex, setActiveBeatIndex] = useState(-1);
@@ -45,11 +54,13 @@ export function useMetronome({
   const timeSigRef = useRef(timeSignature);
   const subdivRef = useRef(subdivision);
   const accentRef = useRef(accentBeat1);
+  const onVisualTickRef = useRef(onVisualTick);
 
   const nextStepTimeRef = useRef(0);
   const nextStepIndexRef = useRef(0);
   const schedulerIdRef = useRef<number | null>(null);
   const rafIdRef = useRef<number | null>(null);
+  const sessionIdRef = useRef(0);
   const visualQueueRef = useRef<VisualBeatEvent[]>([]);
   const tapTimesRef = useRef<number[]>([]);
 
@@ -57,8 +68,10 @@ export function useMetronome({
   timeSigRef.current = timeSignature;
   subdivRef.current = subdivision;
   accentRef.current = accentBeat1;
+  onVisualTickRef.current = onVisualTick;
 
   const stopLoops = useCallback(() => {
+    sessionIdRef.current += 1;
     if (schedulerIdRef.current !== null) {
       window.clearInterval(schedulerIdRef.current);
       schedulerIdRef.current = null;
@@ -68,13 +81,15 @@ export function useMetronome({
       rafIdRef.current = null;
     }
     visualQueueRef.current = [];
+    guitarAudio.cancelScheduledClicks?.();
   }, []);
 
   const scheduleStep = useCallback((stepIndex: number, when: number) => {
     const beats = TIME_SIGNATURE_MAP[timeSigRef.current].beats;
     const subdiv = subdivRef.current;
     const beatIndex = Math.floor(stepIndex / subdiv) % beats;
-    const isSub = stepIndex % subdiv !== 0;
+    const subIndex = stepIndex % subdiv;
+    const isSub = subIndex !== 0;
 
     let accentLevel: MetronomeAccentLevel = 'normal';
     if (isSub) {
@@ -87,9 +102,14 @@ export function useMetronome({
 
     guitarAudio.scheduleMetronomeClick(when, accentLevel);
 
-    if (!isSub) {
-      visualQueueRef.current.push({ time: when, beatIndex });
-    }
+    visualQueueRef.current.push({
+      time: when,
+      beatIndex,
+      isSubdivision: isSub,
+      subIndex,
+      beatsPerBar: beats,
+      stepInBar: stepIndex,
+    });
   }, []);
 
   const start = useCallback(() => {
@@ -97,13 +117,14 @@ export function useMetronome({
     if (!ctx) return;
 
     stopLoops();
+    const sessionId = sessionIdRef.current;
     runningRef.current = true;
     nextStepIndexRef.current = 0;
     nextStepTimeRef.current = ctx.currentTime + 0.04;
     setIsRunning(true);
 
     schedulerIdRef.current = window.setInterval(() => {
-      if (!runningRef.current) return;
+      if (!runningRef.current || sessionIdRef.current !== sessionId) return;
       const audioCtx = guitarAudio.ensureClockContext();
       if (!audioCtx) return;
 
@@ -121,19 +142,26 @@ export function useMetronome({
     }, LOOKAHEAD_MS);
 
     const visualTick = () => {
-      if (!runningRef.current) return;
+      if (!runningRef.current || sessionIdRef.current !== sessionId) return;
       const audioCtx = guitarAudio.ensureClockContext();
       if (audioCtx) {
         const now = audioCtx.currentTime;
-        const queue = visualQueueRef.current;
         let latestBeat: number | null = null;
-        while (queue.length > 0 && queue[0].time <= now + 0.01) {
-          latestBeat = queue.shift()!.beatIndex;
+        while (visualQueueRef.current.length > 0 && visualQueueRef.current[0].time <= now + 0.01) {
+          const event = visualQueueRef.current.shift()!;
+          if (!event.isSubdivision) {
+            latestBeat = event.beatIndex;
+          }
+          if (now - event.time <= OVERDUE_THRESHOLD_SEC) {
+            onVisualTickRef.current?.(event);
+            if (!runningRef.current || sessionIdRef.current !== sessionId) return;
+          }
         }
         if (latestBeat !== null) {
           setActiveBeatIndex(latestBeat);
         }
       }
+      if (!runningRef.current || sessionIdRef.current !== sessionId) return;
       rafIdRef.current = requestAnimationFrame(visualTick);
     };
     rafIdRef.current = requestAnimationFrame(visualTick);
@@ -146,6 +174,38 @@ export function useMetronome({
     setActiveBeatIndex(-1);
   }, [stopLoops]);
 
+  const restartWithBpm = useCallback(
+    (next: number) => {
+      const clamped = clampBpm(next);
+      bpmRef.current = clamped;
+      onBpmChange(clamped);
+      start();
+    },
+    [onBpmChange, start],
+  );
+
+  const transitionBpmAt = useCallback(
+    (next: number, boundaryTime: number, boundaryStepInBar: number) => {
+      const clamped = clampBpm(next);
+      bpmRef.current = clamped;
+      onBpmChange(clamped);
+      guitarAudio.cancelScheduledClicks?.(boundaryTime);
+      const queue = visualQueueRef.current;
+      let writeIdx = 0;
+      for (let i = 0; i < queue.length; i++) {
+        if (queue[i].time <= boundaryTime + 0.0005) {
+          queue[writeIdx++] = queue[i];
+        }
+      }
+      queue.length = writeIdx;
+      const beats = TIME_SIGNATURE_MAP[timeSigRef.current].beats;
+      const totalSteps = beats * subdivRef.current;
+      nextStepTimeRef.current = boundaryTime + 60 / clamped / subdivRef.current;
+      nextStepIndexRef.current = (boundaryStepInBar + 1) % totalSteps;
+    },
+    [onBpmChange],
+  );
+
   const toggleRunning = useCallback(() => {
     if (runningRef.current) {
       stop();
@@ -156,7 +216,9 @@ export function useMetronome({
 
   const setBpm = useCallback(
     (next: number) => {
-      onBpmChange(clampBpm(next));
+      const clamped = clampBpm(next);
+      bpmRef.current = clamped;
+      onBpmChange(clamped);
     },
     [onBpmChange],
   );
@@ -206,8 +268,11 @@ export function useMetronome({
   return {
     isRunning,
     activeBeatIndex,
+    start,
     toggleRunning,
     stop,
+    restartWithBpm,
+    transitionBpmAt,
     setBpm,
     stepBpm,
     tapTempo,
