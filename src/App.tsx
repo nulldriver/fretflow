@@ -4,6 +4,7 @@ import { FilterToolbar } from './components/FilterToolbar';
 import { FretboardStage } from './components/FretboardStage';
 import { LearnDeck } from './components/LearnDeck';
 import { MetronomeView } from './components/MetronomeView';
+import { PracticeView } from './components/PracticeView';
 import { SettingsModal } from './components/SettingsModal';
 import { TestDeck } from './components/TestDeck';
 import { TopBar } from './components/TopBar';
@@ -12,9 +13,11 @@ import type { AppView } from './data/presets';
 import type { FretNote } from './engine/theory';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useLearnDrill } from './hooks/useLearnDrill';
-import { useMetronome } from './hooks/useMetronome';
+import { useMetronome, type MetronomeTick } from './hooks/useMetronome';
 import { usePersistentPrefs } from './hooks/usePersistentPrefs';
+import { usePracticeRoutine } from './hooks/usePracticeRoutine';
 import { useQuiz } from './hooks/useQuiz';
+import { useRoutineLibrary } from './hooks/useRoutineLibrary';
 import { useTuner } from './hooks/useTuner';
 
 export interface AppProps {
@@ -23,7 +26,13 @@ export interface AppProps {
 
 function parseHashView(fallback: AppView): AppView {
   const hash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
-  if (hash === 'test' || hash === 'tuner' || hash === 'metronome' || hash === 'learn') {
+  if (
+    hash === 'practice' ||
+    hash === 'test' ||
+    hash === 'tuner' ||
+    hash === 'metronome' ||
+    hash === 'learn'
+  ) {
     return hash;
   }
   return fallback;
@@ -37,8 +46,18 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   const [settingsDefaultAbout, setSettingsDefaultAbout] = useState(() => !prefs.hasSeenWelcome);
   const [settingsSession, setSettingsSession] = useState(0);
 
+  const [countInEnabled, setCountInEnabled] = useState(true);
+  const [guideToneEnabled, setGuideToneEnabled] = useState(false);
+  const [routinePeekNotes, setRoutinePeekNotes] = useState(false);
+  const [routineEditorOpen, setRoutineEditorOpen] = useState(false);
+
   const needleRef = useRef<HTMLDivElement | null>(null);
   const levelFillRef = useRef<HTMLDivElement | null>(null);
+  const routineTickRef = useRef<((tick: MetronomeTick) => void) | null>(null);
+  const activeViewRef = useRef<AppView>(activeView);
+  activeViewRef.current = activeView;
+
+  const routineLibrary = useRoutineLibrary();
 
   const learn = useLearnDrill({
     selectedStrings: prefs.selectedStrings,
@@ -70,13 +89,35 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     [updatePrefs],
   );
 
+  const handleMetronomeVisualTick = useCallback((tick: MetronomeTick) => {
+    if (activeViewRef.current === 'practice') {
+      routineTickRef.current?.(tick);
+    }
+  }, []);
+
   const metronome = useMetronome({
     bpm: prefs.metroBpm,
     timeSignature: prefs.metroTimeSig,
     subdivision: prefs.metroSubdiv,
     accentBeat1: prefs.metroAccentBeat1,
     onBpmChange: handleBpmChange,
+    onVisualTick: handleMetronomeVisualTick,
   });
+
+  const practiceRoutine = usePracticeRoutine({
+    routine: routineLibrary.activeRoutine,
+    accidentalStyle: prefs.accidentalStyle,
+    timeSignature: prefs.metroTimeSig,
+    subdivision: prefs.metroSubdiv,
+    countInEnabled,
+    guideToneEnabled,
+    onStartMetronome: metronome.start,
+    onStopMetronome: metronome.stop,
+    onRestartWithBpm: metronome.restartWithBpm,
+    onSetBpm: metronome.setBpm,
+  });
+
+  routineTickRef.current = practiceRoutine.handleMetronomeTick;
 
   const handleSelectView = useCallback(
     (nextView: AppView) => {
@@ -86,13 +127,19 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       if (nextView !== 'tuner' && tuner.isListening) {
         tuner.stopMic();
       }
+      if (nextView !== 'practice' && practiceRoutine.isActive) {
+        practiceRoutine.stop();
+      }
+      if (nextView === 'practice' && metronome.isRunning && !practiceRoutine.isActive) {
+        metronome.stop();
+      }
       setActiveView(nextView);
       const nextHash = `#/${nextView}`;
       if (window.location.hash !== nextHash) {
         window.history.replaceState(null, '', nextHash);
       }
     },
-    [learn, tuner],
+    [learn, tuner, practiceRoutine, metronome],
   );
 
   // Sync browser back/forward hash navigation
@@ -149,13 +196,16 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
   useKeyboardShortcuts({
     activeView,
-    dialogOpen: settingsOpen,
+    dialogOpen: settingsOpen || routineEditorOpen,
     testAnswered: Boolean(quiz.question?.answered),
     onToggleLearn: learn.toggleRun,
     onStepLearn: learn.stepNext,
     onNextQuiz: quiz.nextQuestion,
     onToggleTunerMic: tuner.toggleMic,
     onToggleMetronome: metronome.toggleRunning,
+    onToggleRoutine: practiceRoutine.toggleRun,
+    onNextRoutineStep: practiceRoutine.nextSegment,
+    onPrevRoutineStep: practiceRoutine.prevSegment,
   });
 
   const isFretboardView = activeView === 'learn' || activeView === 'test';
@@ -165,12 +215,62 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
       <TopBar
         activeView={activeView}
         soundEnabled={prefs.soundEnabled}
+        practiceRunning={practiceRoutine.isActive}
         metronomeRunning={metronome.isRunning}
         tunerListening={tuner.isListening}
         onSelectView={handleSelectView}
         onToggleSound={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
         onOpenSettings={handleOpenSettings}
       />
+
+      {activeView === 'practice' && (
+        <main>
+          <PracticeView
+            bpm={prefs.metroBpm}
+            timeSignature={prefs.metroTimeSig}
+            subdivision={prefs.metroSubdiv}
+            accentBeat1={prefs.metroAccentBeat1}
+            countInEnabled={countInEnabled}
+            guideToneEnabled={guideToneEnabled}
+            accidentalStyle={prefs.accidentalStyle}
+            isRunning={metronome.isRunning}
+            activeBeatIndex={metronome.activeBeatIndex}
+            routines={routineLibrary.routines}
+            activeRoutine={routineLibrary.activeRoutine}
+            routineSegments={practiceRoutine.segments}
+            currentRoutineSegment={practiceRoutine.currentSegment}
+            routineState={practiceRoutine.state}
+            routinePeekNotes={routinePeekNotes}
+            onStepBpm={metronome.stepBpm}
+            onChangeTimeSig={(metroTimeSig) => updatePrefs({ metroTimeSig })}
+            onChangeSubdivision={(metroSubdiv) => updatePrefs({ metroSubdiv })}
+            onToggleAccentBeat1={() => updatePrefs({ metroAccentBeat1: !prefs.metroAccentBeat1 })}
+            onToggleCountIn={() => setCountInEnabled((prev) => !prev)}
+            onToggleGuideTone={() => setGuideToneEnabled((prev) => !prev)}
+            onToggleRoutinePeek={() => setRoutinePeekNotes((prev) => !prev)}
+            onSelectRoutine={routineLibrary.selectRoutine}
+            onCreateRoutine={(routine) => {
+              routineLibrary.createRoutine(routine);
+            }}
+            onUpdateRoutine={(routine) => {
+              routineLibrary.updateRoutine(routine);
+            }}
+            onDuplicateRoutine={(id) => {
+              routineLibrary.duplicateRoutine(id);
+            }}
+            onDeleteRoutine={routineLibrary.deleteRoutine}
+            onRestoreDefaultRoutine={routineLibrary.restoreDefaultRoutine}
+            onToggleRoutineRun={practiceRoutine.toggleRun}
+            onRestartRoutine={practiceRoutine.restart}
+            onPrevRoutineSegment={practiceRoutine.prevSegment}
+            onNextRoutineSegment={practiceRoutine.nextSegment}
+            onSelectRoutineSegment={practiceRoutine.selectSegment}
+            onSelectRoutineTempoRound={practiceRoutine.selectTempoRound}
+            onInspectRoutineFret={practiceRoutine.inspectFret}
+            onRoutineEditorOpenChange={setRoutineEditorOpen}
+          />
+        </main>
+      )}
 
       {isFretboardView && (
         <main className="flex flex-col gap-4">

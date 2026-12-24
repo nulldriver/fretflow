@@ -8,7 +8,7 @@ import {
   type TunerStringTarget,
 } from '../engine/theory';
 
-export type AppView = 'learn' | 'test' | 'tuner' | 'metronome';
+export type AppView = 'practice' | 'learn' | 'test' | 'tuner' | 'metronome';
 export type QuizType = 'mixed' | 'fret-to-note' | 'note-to-fret';
 export type TuningPresetId = 'standard' | 'dropd' | 'halfdown' | 'openg';
 export type TimeSignatureId = '4/4' | '3/4' | '6/8' | '2/4';
@@ -63,6 +63,12 @@ export interface AppTabItem {
 }
 
 export const APP_TABS: readonly AppTabItem[] = [
+  {
+    id: 'practice',
+    label: 'Practice',
+    dotClass: 'bg-coral shadow-[0_0_8px_var(--color-coral)]',
+    brandTag: 'Practice Routines',
+  },
   {
     id: 'learn',
     label: 'Learn',
@@ -300,6 +306,10 @@ export interface QuickGuideItem {
 
 export const QUICK_GUIDE_ITEMS: readonly QuickGuideItem[] = [
   {
+    title: 'Practice Routines',
+    body: 'Open Practice to run multi-tempo scale and warmup routines (like Morning Warmup at 110 → 176 → 220 BPM) with beat-synced fretboard notes and optional Peek Notes.',
+  },
+  {
     title: 'Select Strings',
     body: 'Click string badges (1–6) directly on the fretboard to focus on a single string or practice several together, or click All 6.',
   },
@@ -313,7 +323,7 @@ export const QUICK_GUIDE_ITEMS: readonly QuickGuideItem[] = [
   },
   {
     title: 'Tuner & Metronome',
-    body: 'Open Tuner (T) for live Guitar or Chromatic tuning with reference tones, or start the Metronome (M) and keep it running across views.',
+    body: 'Open Tuner (T) for live Guitar or Chromatic tuning with reference tones, or press M anytime to start/stop the dedicated Metronome across views.',
   },
 ];
 

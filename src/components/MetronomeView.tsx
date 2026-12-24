@@ -150,7 +150,7 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
                   isRunning ? 'bg-white/12' : 'bg-black/18'
                 }`}
               >
-                Space
+                M
               </kbd>
             </button>
 
@@ -170,7 +170,7 @@ export const MetronomeView: React.FC<MetronomeViewProps> = ({
           >
             {isRunning
               ? `Playing ${bpm} BPM in ${timeSignature}.`
-              : 'Press Start or Space to begin, or tap a tempo preset below.'}
+              : 'Press Start or M to begin, or tap a tempo preset below.'}
           </p>
         </div>
 

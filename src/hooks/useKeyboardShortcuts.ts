@@ -10,6 +10,9 @@ interface UseKeyboardShortcutsParams {
   readonly onNextQuiz: () => void;
   readonly onToggleTunerMic: () => void;
   readonly onToggleMetronome: () => void;
+  readonly onToggleRoutine?: () => void;
+  readonly onNextRoutineStep?: () => void;
+  readonly onPrevRoutineStep?: () => void;
 }
 
 export function useKeyboardShortcuts({
@@ -21,6 +24,9 @@ export function useKeyboardShortcuts({
   onNextQuiz,
   onToggleTunerMic,
   onToggleMetronome,
+  onToggleRoutine,
+  onNextRoutineStep,
+  onPrevRoutineStep,
 }: UseKeyboardShortcutsParams): void {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -31,7 +37,11 @@ export function useKeyboardShortcuts({
 
       if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
         e.preventDefault();
-        onToggleMetronome();
+        if (activeView === 'practice' && onToggleRoutine) {
+          onToggleRoutine();
+        } else {
+          onToggleMetronome();
+        }
         return;
       }
 
@@ -62,10 +72,16 @@ export function useKeyboardShortcuts({
           e.preventDefault();
           onNextQuiz();
         }
-      } else if (activeView === 'metronome') {
-        if (e.code === 'Space' && !isButtonFocused) {
+      } else if (activeView === 'practice') {
+        if (e.code === 'Space' && !isButtonFocused && onToggleRoutine) {
           e.preventDefault();
-          onToggleMetronome();
+          onToggleRoutine();
+        } else if (e.code === 'ArrowRight' && onNextRoutineStep) {
+          e.preventDefault();
+          onNextRoutineStep();
+        } else if (e.code === 'ArrowLeft' && onPrevRoutineStep) {
+          e.preventDefault();
+          onPrevRoutineStep();
         }
       }
     };
@@ -81,5 +97,8 @@ export function useKeyboardShortcuts({
     onNextQuiz,
     onToggleTunerMic,
     onToggleMetronome,
+    onToggleRoutine,
+    onNextRoutineStep,
+    onPrevRoutineStep,
   ]);
 }

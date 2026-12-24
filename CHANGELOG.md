@@ -11,11 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added the StringHabit fretboard favicon (`favicon.svg`, `favicon.ico`), Apple touch icon, and web app manifest icons.
 - Added selectable fretboard wood color options (**Ebony**, **Rosewood**, **Pau Ferro**, **Roasted Maple**, and **Maple**) in **Settings → Fretboard** with wood-grain textures, matched inlay styles, high-contrast string tuning on lighter woods, and persistent preference saving.
+- Added a dedicated **Practice** tab (placed before **Learn**) for **Practice Routines**, including a built-in **Morning Warmup** template (spider warmup, G–E Major scales, Pentatonics, and C Ionian 3NPS across `110 → 176 → 220 BPM`), custom routine builder/editor, beat-synced fretboard note tracking (`Frets 0–15`/`17`) with optional **Peek Notes**, **1-Bar Count-in**, and **Guide Tone** audio.
 
 ### Changed
 
 - Replaced the top-bar `?` Quick Guide button with a **Settings** gear icon containing collapsible **About StringHabit** and **Fretboard** sections.
 - Changed the top-bar **Sound On** / **Muted** toggle to a compact speaker icon (with a slash through the speaker when muted).
+- Restricted the **Metronome** keyboard shortcut to **`M`** only (removed `Space` from Metronome so `Space` stays dedicated to Learn and Practice drills).
 
 ### Fixed
 

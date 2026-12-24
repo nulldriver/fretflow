@@ -4,6 +4,7 @@ import { APP_TABS, type AppView } from '../data/presets';
 export interface TopBarProps {
   readonly activeView: AppView;
   readonly soundEnabled: boolean;
+  readonly practiceRunning?: boolean;
   readonly metronomeRunning: boolean;
   readonly tunerListening: boolean;
   readonly onSelectView: (view: AppView) => void;
@@ -14,6 +15,7 @@ export interface TopBarProps {
 export const TopBar: React.FC<TopBarProps> = ({
   activeView,
   soundEnabled,
+  practiceRunning = false,
   metronomeRunning,
   tunerListening,
   onSelectView,
@@ -111,7 +113,9 @@ export const TopBar: React.FC<TopBarProps> = ({
         {APP_TABS.map((tab) => {
           const isActive = activeView === tab.id;
           const isLiveDot =
-            (tab.id === 'metronome' && metronomeRunning) || (tab.id === 'tuner' && tunerListening);
+            (tab.id === 'practice' && practiceRunning) ||
+            (tab.id === 'metronome' && metronomeRunning && !practiceRunning) ||
+            (tab.id === 'tuner' && tunerListening);
 
           return (
             <button
