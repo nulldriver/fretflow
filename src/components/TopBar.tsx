@@ -8,7 +8,7 @@ export interface TopBarProps {
   readonly tunerListening: boolean;
   readonly onSelectView: (view: AppView) => void;
   readonly onToggleSound: () => void;
-  readonly onOpenHelp: () => void;
+  readonly onOpenSettings: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -18,7 +18,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   tunerListening,
   onSelectView,
   onToggleSound,
-  onOpenHelp,
+  onOpenSettings,
 }) => {
   const currentTab = APP_TABS.find((t) => t.id === activeView) ?? APP_TABS[0];
 
@@ -142,51 +142,59 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           aria-pressed={soundEnabled}
           onClick={onToggleSound}
-          className={`inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.75 text-[0.82rem] font-semibold transition-all ${
+          title={soundEnabled ? 'Sound On' : 'Muted'}
+          aria-label={soundEnabled ? 'Sound On' : 'Muted'}
+          className={`inline-flex items-center justify-center rounded-sm border px-2.5 py-[8px] transition-all ${
             soundEnabled
               ? 'border-amber/45 bg-amber/12 text-amber-bright dark:border-amber/45 dark:bg-amber/12 dark:text-amber-bright'
               : 'bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary border-white/8 hover:border-white/16 dark:border-white/8'
           }`}
         >
           <svg
-            viewBox="0 0 20 20"
+            viewBox="0 0 24 24"
             fill="none"
-            className="h-[15px] w-[15px] shrink-0"
+            className="h-[16px] w-[16px] shrink-0"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path
-              d="M9.5 4.5L5.8 7.5H3.2V12.5H5.8L9.5 15.5V4.5Z"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
             {soundEnabled ? (
-              <path
-                d="M13.2 7.2C14.1 8 14.6 9 14.6 10C14.6 11 14.1 12 13.2 12.8"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
+              <>
+                <path d="M11 5L6 9H2v6h4l5 4V5Z" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </>
             ) : (
-              <path
-                d="M13 7.5L17 12.5M17 7.5L13 12.5"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
+              <>
+                <path d="M14 5L9 9H5v6h4l5 4V5Z" />
+                <line x1="3" y1="3" x2="21" y2="21" />
+              </>
             )}
           </svg>
-          <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
         </button>
 
         <button
           type="button"
-          onClick={onOpenHelp}
-          title="Quick Guide"
-          aria-label="Open Quick Guide"
-          className="bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary inline-flex items-center justify-center rounded-sm border border-white/8 px-2.5 py-1.75 text-[0.82rem] font-semibold transition-all hover:border-white/16 dark:border-white/8"
+          onClick={onOpenSettings}
+          title="Settings"
+          aria-label="Open Settings"
+          className="bg-elevated text-ink-secondary hover:text-ink-primary dark:bg-elevated dark:text-ink-secondary dark:hover:text-ink-primary inline-flex items-center justify-center rounded-sm border border-white/8 px-2.5 py-[8px] transition-all hover:border-white/16 dark:border-white/8"
         >
-          ?
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-[16px] w-[16px] shrink-0"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
         </button>
       </div>
     </header>

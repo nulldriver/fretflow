@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { APP_TABS } from '../data/presets';
 import { TopBar, type TopBarProps } from './TopBar';
@@ -11,7 +11,7 @@ function renderTopBar(overrides: Partial<TopBarProps> = {}) {
     tunerListening: false,
     onSelectView: vi.fn(),
     onToggleSound: vi.fn(),
-    onOpenHelp: vi.fn(),
+    onOpenSettings: vi.fn(),
     ...overrides,
   };
   return render(<TopBar {...props} />);
@@ -43,5 +43,40 @@ describe('TopBar mode lights', () => {
       Array.from(dot?.classList ?? []).find((cls) => cls.startsWith('bg-')),
     );
     expect(new Set(colorClasses).size).toBe(4);
+  });
+
+  it('renders a Settings gear icon button instead of "?" and calls onOpenSettings', () => {
+    const onOpenSettings = vi.fn();
+    renderTopBar({ onOpenSettings });
+
+    const settingsBtn = screen.getByRole('button', { name: 'Open Settings' });
+    expect(settingsBtn.querySelector('svg')).not.toBeNull();
+    expect(settingsBtn.textContent).not.toContain('?');
+
+    fireEvent.click(settingsBtn);
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders an icon-only speaker button that shows a slash when muted', () => {
+    const onToggleSound = vi.fn();
+    const { unmount } = renderTopBar({ soundEnabled: true, onToggleSound });
+
+    const soundOnBtn = screen.getByRole('button', { name: 'Sound On' });
+    expect(soundOnBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(soundOnBtn.querySelector('svg')).not.toBeNull();
+    expect(soundOnBtn.textContent).toBe('');
+    expect(soundOnBtn.querySelector('line')).toBeNull();
+
+    fireEvent.click(soundOnBtn);
+    expect(onToggleSound).toHaveBeenCalledTimes(1);
+
+    unmount();
+
+    renderTopBar({ soundEnabled: false, onToggleSound });
+    const mutedBtn = screen.getByRole('button', { name: 'Muted' });
+    expect(mutedBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(mutedBtn.querySelector('svg')).not.toBeNull();
+    expect(mutedBtn.textContent).toBe('');
+    expect(mutedBtn.querySelector('line')).not.toBeNull();
   });
 });

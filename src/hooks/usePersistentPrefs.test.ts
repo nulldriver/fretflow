@@ -36,6 +36,7 @@ describe('usePersistentPrefs', () => {
       metroTimeSig: '4/4',
       metroSubdiv: 1,
       metroAccentBeat1: true,
+      fretboardWood: 'rosewood',
     });
     expect(guitarAudio.setEnabled).toHaveBeenCalledWith(true);
   });
@@ -49,6 +50,7 @@ describe('usePersistentPrefs', () => {
         accidentalStyle: 'flat',
         soundEnabled: false,
         metroBpm: 132,
+        fretboardWood: 'maple',
       });
     });
 
@@ -56,6 +58,7 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.accidentalStyle).toBe('flat');
     expect(result.current.prefs.soundEnabled).toBe(false);
     expect(result.current.prefs.metroBpm).toBe(132);
+    expect(result.current.prefs.fretboardWood).toBe('maple');
     expect(guitarAudio.setEnabled).toHaveBeenLastCalledWith(false);
 
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)!) as Record<string, unknown>;
@@ -63,6 +66,7 @@ describe('usePersistentPrefs', () => {
     expect(saved.accidentalStyle).toBe('flat');
     expect(saved.soundEnabled).toBe(false);
     expect(saved.metroBpm).toBe(132);
+    expect(saved.fretboardWood).toBe('maple');
   });
 
   it('sanitizes invalid, out-of-range, and legacy preference values', () => {
@@ -74,6 +78,7 @@ describe('usePersistentPrefs', () => {
         thinkFirst: false,
         noteFilter: 'invalid',
         quizType: 'unknown',
+        fretboardWood: 'plastic',
       }),
     );
 
@@ -83,6 +88,7 @@ describe('usePersistentPrefs', () => {
     expect(result.current.prefs.recallMs).toBe(0);
     expect(result.current.prefs.noteFilter).toBe('all');
     expect(result.current.prefs.quizType).toBe('mixed');
+    expect(result.current.prefs.fretboardWood).toBe('rosewood');
   });
 
   it('falls back to defaults when stored JSON is malformed', () => {

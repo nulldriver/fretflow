@@ -4,7 +4,7 @@ import { FilterToolbar } from './components/FilterToolbar';
 import { FretboardStage } from './components/FretboardStage';
 import { LearnDeck } from './components/LearnDeck';
 import { MetronomeView } from './components/MetronomeView';
-import { QuickGuideModal } from './components/QuickGuideModal';
+import { SettingsModal } from './components/SettingsModal';
 import { TestDeck } from './components/TestDeck';
 import { TopBar } from './components/TopBar';
 import { TunerView } from './components/TunerView';
@@ -33,7 +33,9 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   const { prefs, updatePrefs } = usePersistentPrefs();
   const [activeView, setActiveView] = useState<AppView>(() => parseHashView(initialView));
   const [peekNotes, setPeekNotes] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(() => !prefs.hasSeenWelcome);
+  const [settingsOpen, setSettingsOpen] = useState(() => !prefs.hasSeenWelcome);
+  const [settingsDefaultAbout, setSettingsDefaultAbout] = useState(() => !prefs.hasSeenWelcome);
+  const [settingsSession, setSettingsSession] = useState(0);
 
   const needleRef = useRef<HTMLDivElement | null>(null);
   const levelFillRef = useRef<HTMLDivElement | null>(null);
@@ -132,8 +134,14 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     [activeView, learn, quiz],
   );
 
-  const handleCloseHelp = useCallback(() => {
-    setHelpOpen(false);
+  const handleOpenSettings = useCallback(() => {
+    setSettingsDefaultAbout(false);
+    setSettingsSession((prev) => prev + 1);
+    setSettingsOpen(true);
+  }, []);
+
+  const handleCloseSettings = useCallback(() => {
+    setSettingsOpen(false);
     if (!prefs.hasSeenWelcome) {
       updatePrefs({ hasSeenWelcome: true });
     }
@@ -141,7 +149,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
   useKeyboardShortcuts({
     activeView,
-    dialogOpen: helpOpen,
+    dialogOpen: settingsOpen,
     testAnswered: Boolean(quiz.question?.answered),
     onToggleLearn: learn.toggleRun,
     onStepLearn: learn.stepNext,
@@ -161,7 +169,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
         tunerListening={tuner.isListening}
         onSelectView={handleSelectView}
         onToggleSound={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
-        onOpenHelp={() => setHelpOpen(true)}
+        onOpenSettings={handleOpenSettings}
       />
 
       {isFretboardView && (
@@ -181,6 +189,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             selectedStrings={prefs.selectedStrings}
             noteFilter={prefs.noteFilter}
             accidentalStyle={prefs.accidentalStyle}
+            fretboardWood={prefs.fretboardWood}
             peekNotes={peekNotes}
             learnRunning={learn.drill.isRunning}
             learnPhase={learn.drill.phase}
@@ -273,7 +282,15 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
 
       <AppFooter />
 
-      <QuickGuideModal open={helpOpen} onClose={handleCloseHelp} />
+      <SettingsModal
+        key={settingsSession}
+        open={settingsOpen}
+        fretboardWood={prefs.fretboardWood}
+        defaultAboutOpen={settingsDefaultAbout}
+        defaultFretboardOpen={!settingsDefaultAbout}
+        onChangeFretboardWood={(fretboardWood) => updatePrefs({ fretboardWood })}
+        onClose={handleCloseSettings}
+      />
     </div>
   );
 };

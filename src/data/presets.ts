@@ -13,6 +13,47 @@ export type QuizType = 'mixed' | 'fret-to-note' | 'note-to-fret';
 export type TuningPresetId = 'standard' | 'dropd' | 'halfdown' | 'openg';
 export type TimeSignatureId = '4/4' | '3/4' | '6/8' | '2/4';
 export type SubdivisionValue = 1 | 2 | 3;
+export type FretboardWoodId = 'ebony' | 'rosewood' | 'pau-ferro' | 'roasted-maple' | 'maple';
+
+export interface FretboardWoodOption {
+  readonly id: FretboardWoodId;
+  readonly label: string;
+  readonly swatch: string;
+}
+
+export const DEFAULT_FRETBOARD_WOOD: FretboardWoodId = 'rosewood';
+
+export const FRETBOARD_WOOD_OPTIONS: readonly FretboardWoodOption[] = [
+  {
+    id: 'ebony',
+    label: 'Ebony',
+    swatch: 'linear-gradient(135deg, #2c2f36 0%, #14161a 55%, #090a0c 100%)',
+  },
+  {
+    id: 'rosewood',
+    label: 'Rosewood',
+    swatch: 'linear-gradient(135deg, #4b2f23 0%, #2b1a13 55%, #1a0f0a 100%)',
+  },
+  {
+    id: 'pau-ferro',
+    label: 'Pau Ferro',
+    swatch: 'linear-gradient(135deg, #7c4c33 0%, #563220 55%, #3a2014 100%)',
+  },
+  {
+    id: 'roasted-maple',
+    label: 'Roasted Maple',
+    swatch: 'linear-gradient(135deg, #ab7444 0%, #83542d 55%, #5e391b 100%)',
+  },
+  {
+    id: 'maple',
+    label: 'Maple',
+    swatch: 'linear-gradient(135deg, #e2c18a 0%, #c69a5d 55%, #a4793f 100%)',
+  },
+];
+
+export function isFretboardWoodId(value: unknown): value is FretboardWoodId {
+  return FRETBOARD_WOOD_OPTIONS.some((option) => option.id === value);
+}
 
 export interface AppTabItem {
   readonly id: AppView;

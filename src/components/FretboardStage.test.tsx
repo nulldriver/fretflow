@@ -9,6 +9,7 @@ function renderStage(overrides: Partial<FretboardStageProps> = {}) {
     selectedStrings: [6],
     noteFilter: 'all',
     accidentalStyle: 'sharp',
+    fretboardWood: 'rosewood',
     peekNotes: false,
     learnRunning: false,
     learnPhase: 'idle',
@@ -135,5 +136,16 @@ describe('FretboardStage CSS classes', () => {
     expect(dimmedRows[0].classList.contains('fret-grid-template')).toBe(true);
     expect(dimmedRows[0].classList.contains('dimmed')).toBe(true);
     expect(dimmedRows[0].classList.contains('plucked')).toBe(true);
+  });
+});
+
+describe('FretboardStage wood styling', () => {
+  it('applies data-wood matching fretboardWood and omits the inline wood selector', () => {
+    for (const wood of ['rosewood', 'maple', 'ebony'] as const) {
+      const { container, queryByRole, unmount } = renderStage({ fretboardWood: wood });
+      expect(container.querySelector('.fretboard-wood')?.getAttribute('data-wood')).toBe(wood);
+      expect(queryByRole('group', { name: 'Fretboard Wood' })).toBeNull();
+      unmount();
+    }
   });
 });
