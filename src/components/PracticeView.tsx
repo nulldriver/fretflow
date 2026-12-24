@@ -3,6 +3,7 @@ import {
   SUBDIVISION_OPTIONS,
   TIME_SIGNATURES,
   TIME_SIGNATURE_MAP,
+  type FretboardWoodId,
   type SubdivisionValue,
   type TimeSignatureId,
 } from '../data/presets';
@@ -20,6 +21,7 @@ export interface PracticeViewProps {
   readonly countInEnabled: boolean;
   readonly guideToneEnabled: boolean;
   readonly accidentalStyle: AccidentalStyle;
+  readonly fretboardWood: FretboardWoodId;
   readonly isRunning: boolean;
   readonly activeBeatIndex: number;
   readonly routines: readonly PracticeRoutine[];
@@ -59,6 +61,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   countInEnabled,
   guideToneEnabled,
   accidentalStyle,
+  fretboardWood,
   isRunning,
   activeBeatIndex,
   routines,
@@ -235,6 +238,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         metronomeRunning={isRunning}
         activeBeatIndex={activeBeatIndex}
         accidentalStyle={accidentalStyle}
+        fretboardWood={fretboardWood}
         peekNotes={routinePeekNotes}
         subdivision={subdivision}
         onSelectRoutine={onSelectRoutine}

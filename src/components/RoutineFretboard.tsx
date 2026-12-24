@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { DEFAULT_FRETBOARD_WOOD, type FretboardWoodId } from '../data/presets';
 import type { PatternNote, PatternPosition, RoutineSegment } from '../engine/patterns';
 import {
   STRINGS,
@@ -16,6 +17,7 @@ export interface RoutineFretboardProps {
   readonly activeNote: PatternNote | null;
   readonly inspectedNote: FretNote | null;
   readonly accidentalStyle: AccidentalStyle;
+  readonly fretboardWood?: FretboardWoodId;
   readonly peekNotes: boolean;
   readonly pluckedStringNumber: number | null;
   readonly pluckSeq: number;
@@ -40,6 +42,7 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
   activeNote,
   inspectedNote,
   accidentalStyle,
+  fretboardWood = DEFAULT_FRETBOARD_WOOD,
   peekNotes,
   pluckedStringNumber,
   pluckSeq,
@@ -244,8 +247,8 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
             ))}
           </div>
 
-          {/* Rosewood Neck */}
-          <div className="fretboard-wood">
+          {/* Guitar Neck */}
+          <div className="fretboard-wood" data-wood={fretboardWood}>
             <div
               className="pointer-events-none absolute inset-0 grid"
               style={{ gridTemplateColumns }}

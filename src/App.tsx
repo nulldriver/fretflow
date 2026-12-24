@@ -233,6 +233,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             countInEnabled={countInEnabled}
             guideToneEnabled={guideToneEnabled}
             accidentalStyle={prefs.accidentalStyle}
+            fretboardWood={prefs.fretboardWood}
             isRunning={metronome.isRunning}
             activeBeatIndex={metronome.activeBeatIndex}
             routines={routineLibrary.routines}

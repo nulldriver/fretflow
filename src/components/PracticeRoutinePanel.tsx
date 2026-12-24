@@ -1,5 +1,10 @@
 import React, { useMemo } from 'react';
-import { BPM_STEPPERS, TIME_SIGNATURE_MAP, type TimeSignatureId } from '../data/presets';
+import {
+  BPM_STEPPERS,
+  TIME_SIGNATURE_MAP,
+  type FretboardWoodId,
+  type TimeSignatureId,
+} from '../data/presets';
 import {
   estimateRoutineDurationSec,
   type PracticeRoutine,
@@ -27,6 +32,7 @@ export interface PracticeRoutinePanelProps {
   readonly metronomeRunning: boolean;
   readonly activeBeatIndex: number;
   readonly accidentalStyle: AccidentalStyle;
+  readonly fretboardWood: FretboardWoodId;
   readonly peekNotes: boolean;
   readonly subdivision: number;
   readonly onSelectRoutine: (routineId: string) => void;
@@ -65,6 +71,7 @@ export const PracticeRoutinePanel: React.FC<PracticeRoutinePanelProps> = ({
   metronomeRunning,
   activeBeatIndex,
   accidentalStyle,
+  fretboardWood,
   peekNotes,
   subdivision,
   onSelectRoutine,
@@ -455,6 +462,7 @@ export const PracticeRoutinePanel: React.FC<PracticeRoutinePanelProps> = ({
         activeNote={routineState.activeNote}
         inspectedNote={routineState.inspectedNote}
         accidentalStyle={accidentalStyle}
+        fretboardWood={fretboardWood}
         peekNotes={peekNotes}
         pluckedStringNumber={routineState.pluckedStringNumber}
         pluckSeq={routineState.pluckSeq}

@@ -85,4 +85,15 @@ describe('RoutineFretboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Peek Notes' }));
     expect(onTogglePeek).toHaveBeenCalledTimes(1);
   });
+
+  it('applies the selected fretboard wood color via data-wood attribute', () => {
+    const { container, unmount } = renderBoard();
+    expect(container.querySelector('.fretboard-wood')?.getAttribute('data-wood')).toBe('rosewood');
+    unmount();
+
+    const maple = renderBoard({ fretboardWood: 'maple' });
+    expect(maple.container.querySelector('.fretboard-wood')?.getAttribute('data-wood')).toBe(
+      'maple',
+    );
+  });
 });
