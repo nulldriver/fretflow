@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Added the StringHabit fretboard favicon (`favicon.svg`, `favicon.ico`), Apple touch icon, and web app manifest icons.
 - Added selectable fretboard wood color options (**Ebony**, **Rosewood**, **Pau Ferro**, **Roasted Maple**, and **Maple**) in **Settings → Fretboard** with wood-grain textures, matched inlay styles, high-contrast string tuning on lighter woods, and persistent preference saving.
 
 ### Changed
