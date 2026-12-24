@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-24
+
 ### Added
 
 - Added the StringHabit fretboard favicon (`favicon.svg`, `favicon.ico`), Apple touch icon, and web app manifest icons.
@@ -74,7 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Responsive layouts for tablet and phone viewports, welcome onboarding modal with Help button, Feedback dialog with GitHub issue templates, and GitHub Actions workflow for GitHub Pages deployment.
 - Extracted Stitch design system (`.stitch/DESIGN.md`), project metadata (`.stitch/metadata.json`), and static UI state snapshots for v2 design iteration.
 
-[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.2.0...HEAD
+[unreleased]: https://github.com/nulldriver/stringhabit/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/nulldriver/stringhabit/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/nulldriver/stringhabit/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/nulldriver/stringhabit/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/nulldriver/stringhabit/compare/v1.0.0...v2.0.0
