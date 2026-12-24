@@ -72,4 +72,42 @@ describe('RoutineEditorModal', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave.mock.calls[0][0].tempoLevels).toEqual([110, 176, 220, 220]);
   });
+
+  it('includes count-in bars in the duration estimate when countInEnabled is true', () => {
+    const withoutCountIn = render(
+      <RoutineEditorModal
+        open={true}
+        initialRoutine={null}
+        accidentalStyle="sharp"
+        subdivision={1}
+        beatsPerBar={4}
+        countInEnabled={false}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const baseSummary = withoutCountIn.container.textContent ?? '';
+    withoutCountIn.unmount();
+
+    const withCountIn = render(
+      <RoutineEditorModal
+        open={true}
+        initialRoutine={null}
+        accidentalStyle="sharp"
+        subdivision={1}
+        beatsPerBar={4}
+        countInEnabled={true}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const countInSummary = withCountIn.container.textContent ?? '';
+
+    const extractSeconds = (text: string) => {
+      const m = text.match(/~(?:(\d+)m\s*)?(\d+)s/);
+      expect(m).not.toBeNull();
+      return Number(m![1] ?? 0) * 60 + Number(m![2]);
+    };
+    expect(extractSeconds(countInSummary)).toBeGreaterThan(extractSeconds(baseSummary));
+  });
 });

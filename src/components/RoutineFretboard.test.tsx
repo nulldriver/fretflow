@@ -96,4 +96,47 @@ describe('RoutineFretboard', () => {
       'maple',
     );
   });
+
+  it('keeps the fret cell mounted and focused while re-keying only the string wire on pluck', () => {
+    const { container, rerender, getByLabelText } = render(
+      <RoutineFretboard
+        segment={cIonianSegment}
+        phase="idle"
+        activeNote={null}
+        inspectedNote={null}
+        accidentalStyle="sharp"
+        peekNotes={false}
+        pluckedStringNumber={null}
+        pluckSeq={0}
+        onTogglePeek={vi.fn()}
+        onFretClick={vi.fn()}
+      />,
+    );
+
+    const cellBefore = getByLabelText('6th string, fret 8');
+    cellBefore.focus();
+    expect(document.activeElement).toBe(cellBefore);
+    const wireBefore = container.querySelectorAll('.string-wire')[5];
+
+    rerender(
+      <RoutineFretboard
+        segment={cIonianSegment}
+        phase="idle"
+        activeNote={null}
+        inspectedNote={null}
+        accidentalStyle="sharp"
+        peekNotes={false}
+        pluckedStringNumber={6}
+        pluckSeq={1}
+        onTogglePeek={vi.fn()}
+        onFretClick={vi.fn()}
+      />,
+    );
+
+    const cellAfter = getByLabelText('6th string, fret 8');
+    const wireAfter = container.querySelectorAll('.string-wire')[5];
+    expect(cellAfter).toBe(cellBefore);
+    expect(document.activeElement).toBe(cellBefore);
+    expect(wireAfter).not.toBe(wireBefore);
+  });
 });

@@ -289,11 +289,12 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
 
                 return (
                   <div
-                    key={isPlucked ? `${str.id}-${pluckSeq}` : str.id}
+                    key={str.id}
                     className={`${rowClassName} grid`}
                     style={{ gridTemplateColumns }}
                   >
                     <div
+                      key={isPlucked ? `${str.id}-wire-${pluckSeq}` : `${str.id}-wire`}
                       className={wireClassName}
                       style={{ '--string-thickness': `${str.thickness}px` } as React.CSSProperties}
                     />

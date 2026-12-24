@@ -101,4 +101,27 @@ describe('useKeyboardShortcuts', () => {
 
     cell.remove();
   });
+
+  it('ignores repeated Space keydown events while still preventing default scroll', () => {
+    const handlers = setup('practice');
+
+    const repeatEvent = new KeyboardEvent('keydown', {
+      code: 'Space',
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(repeatEvent);
+    expect(repeatEvent.defaultPrevented).toBe(true);
+    expect(handlers.onToggleRoutine).not.toHaveBeenCalled();
+
+    const freshEvent = new KeyboardEvent('keydown', {
+      code: 'Space',
+      repeat: false,
+      bubbles: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(freshEvent);
+    expect(handlers.onToggleRoutine).toHaveBeenCalledTimes(1);
+  });
 });

@@ -6,10 +6,18 @@ interface AudioContextError extends Error {
   code?: string;
 }
 
+interface ScheduledClickEntry {
+  readonly time: number;
+  readonly gain: GainNode;
+  readonly osc: OscillatorNode;
+  readonly noise: AudioBufferSourceNode;
+}
+
 class GuitarAudioEngine {
   private ctx: AudioContext | null = null;
   private enabled = true;
   private readonly activeVoices = new Set<GainNode>();
+  private readonly scheduledClicks = new Set<ScheduledClickEntry>();
   private clickNoiseBuf: AudioBuffer | null = null;
 
   private tunerSessionId = 0;
@@ -60,7 +68,41 @@ class GuitarAudioEngine {
     }
   }
 
+  public cancelScheduledClicks(afterTime?: number): void {
+    if (!this.ctx) {
+      this.scheduledClicks.clear();
+      return;
+    }
+    const now = this.ctx.currentTime;
+    for (const entry of [...this.scheduledClicks]) {
+      if (afterTime !== undefined && entry.time <= afterTime + 0.0005) {
+        continue;
+      }
+      try {
+        entry.osc.onended = null;
+        entry.osc.stop(now);
+      } catch {
+        // Ignore already-stopped oscillators
+      }
+      try {
+        entry.noise.stop(now);
+      } catch {
+        // Ignore already-stopped noise sources
+      }
+      try {
+        entry.gain.gain.cancelScheduledValues(now);
+        entry.gain.gain.setValueAtTime(0.0001, now);
+        entry.gain.disconnect();
+      } catch {
+        // Ignore disconnected gain nodes
+      }
+      this.activeVoices.delete(entry.gain);
+      this.scheduledClicks.delete(entry);
+    }
+  }
+
   public stopAll(): void {
+    this.cancelScheduledClicks();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     for (const gain of this.activeVoices) {
@@ -237,6 +279,14 @@ class GuitarAudioEngine {
     masterGain.connect(ctx.destination);
     this.activeVoices.add(masterGain);
 
+    const entry: ScheduledClickEntry = {
+      time: t,
+      gain: masterGain,
+      osc,
+      noise: noiseSrc,
+    };
+    this.scheduledClicks.add(entry);
+
     const stopAt = t + decayDur + 0.01;
     osc.start(t);
     noiseSrc.start(t);
@@ -244,6 +294,7 @@ class GuitarAudioEngine {
 
     osc.onended = () => {
       this.activeVoices.delete(masterGain);
+      this.scheduledClicks.delete(entry);
       masterGain.disconnect();
     };
   }

@@ -37,13 +37,20 @@ const MINI_ROUTINE: PracticeRoutine = {
   ],
 };
 
-function makeTick(beatIndex: number, isSubdivision = false, beatsPerBar = 4): MetronomeTick {
+function makeTick(
+  beatIndex: number,
+  isSubdivision = false,
+  beatsPerBar = 4,
+  time = 1,
+  stepInBar = beatIndex,
+): MetronomeTick {
   return {
+    time,
     beatIndex,
     isSubdivision,
     subIndex: isSubdivision ? 1 : 0,
     beatsPerBar,
-    stepInBar: beatIndex,
+    stepInBar,
   };
 }
 
@@ -56,6 +63,7 @@ describe('usePracticeRoutine', () => {
     const onStartMetronome = vi.fn();
     const onStopMetronome = vi.fn();
     const onRestartWithBpm = vi.fn();
+    const onTransitionBpm = vi.fn();
     const onSetBpm = vi.fn();
 
     const { result } = renderHook(() =>
@@ -69,6 +77,7 @@ describe('usePracticeRoutine', () => {
         onStartMetronome,
         onStopMetronome,
         onRestartWithBpm,
+        onTransitionBpm,
         onSetBpm,
       }),
     );
@@ -144,9 +153,9 @@ describe('usePracticeRoutine', () => {
       });
     }
     act(() => {
-      result.current.handleMetronomeTick(makeTick(0));
+      result.current.handleMetronomeTick(makeTick(0, false, 4, 12.5, 0));
     });
-    expect(onSetBpm).toHaveBeenCalledWith(176);
+    expect(onTransitionBpm).toHaveBeenCalledWith(176, 12.5, 0);
     expect(onRestartWithBpm).toHaveBeenCalledTimes(1); // Only initial manual start
     expect(result.current.state.tempoRoundIndex).toBe(1);
     expect(result.current.state.segmentIndex).toBe(0);
@@ -235,6 +244,40 @@ describe('usePracticeRoutine', () => {
     expect(result.current.state.phase).toBe('idle');
     expect(result.current.state.segmentIndex).toBe(0);
     expect(onStopMetronome).toHaveBeenCalledTimes(1);
+  });
+
+  it('pauses an active routine when the page becomes hidden', () => {
+    const onStopMetronome = vi.fn();
+
+    const { result } = renderHook(() =>
+      usePracticeRoutine({
+        routine: MINI_ROUTINE,
+        accidentalStyle: 'sharp',
+        timeSignature: '4/4',
+        subdivision: 1,
+        countInEnabled: false,
+        guideToneEnabled: false,
+        onStartMetronome: vi.fn(),
+        onStopMetronome,
+        onRestartWithBpm: vi.fn(),
+        onSetBpm: vi.fn(),
+      }),
+    );
+
+    act(() => {
+      result.current.start();
+    });
+    expect(result.current.isActive).toBe(true);
+
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(result.current.state.phase).toBe('idle');
+    expect(onStopMetronome).toHaveBeenCalledTimes(1);
+
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
   });
 
   it('plays guide tones when enabled, jumps without count-in, and completes final round', () => {

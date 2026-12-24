@@ -10,6 +10,7 @@ import {
 
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD_SEC = 0.1;
+const OVERDUE_THRESHOLD_SEC = 0.15;
 const TAP_RESET_MS = 2200;
 const MAX_TAP_SAMPLES = 5;
 
@@ -18,6 +19,7 @@ function clampBpm(bpm: number): number {
 }
 
 export interface MetronomeTick {
+  readonly time: number;
   readonly beatIndex: number;
   readonly isSubdivision: boolean;
   readonly subIndex: number;
@@ -34,9 +36,7 @@ interface UseMetronomeParams {
   readonly onVisualTick?: (tick: MetronomeTick) => void;
 }
 
-interface VisualBeatEvent extends MetronomeTick {
-  readonly time: number;
-}
+type VisualBeatEvent = MetronomeTick;
 
 export function useMetronome({
   bpm,
@@ -81,6 +81,7 @@ export function useMetronome({
       rafIdRef.current = null;
     }
     visualQueueRef.current = [];
+    guitarAudio.cancelScheduledClicks?.();
   }, []);
 
   const scheduleStep = useCallback((stepIndex: number, when: number) => {
@@ -152,8 +153,10 @@ export function useMetronome({
           if (!event.isSubdivision) {
             latestBeat = event.beatIndex;
           }
-          onVisualTickRef.current?.(event);
-          if (!runningRef.current || sessionIdRef.current !== sessionId) return;
+          if (now - event.time <= OVERDUE_THRESHOLD_SEC) {
+            onVisualTickRef.current?.(event);
+            if (!runningRef.current || sessionIdRef.current !== sessionId) return;
+          }
         }
         if (latestBeat !== null) {
           setActiveBeatIndex(latestBeat);
@@ -180,6 +183,23 @@ export function useMetronome({
       start();
     },
     [onBpmChange, start],
+  );
+
+  const transitionBpmAt = useCallback(
+    (next: number, boundaryTime: number, boundaryStepInBar: number) => {
+      const clamped = clampBpm(next);
+      bpmRef.current = clamped;
+      onBpmChange(clamped);
+      guitarAudio.cancelScheduledClicks?.(boundaryTime);
+      visualQueueRef.current = visualQueueRef.current.filter(
+        (event) => event.time <= boundaryTime + 0.0005,
+      );
+      const beats = TIME_SIGNATURE_MAP[timeSigRef.current].beats;
+      const totalSteps = beats * subdivRef.current;
+      nextStepTimeRef.current = boundaryTime + 60 / clamped / subdivRef.current;
+      nextStepIndexRef.current = (boundaryStepInBar + 1) % totalSteps;
+    },
+    [onBpmChange],
   );
 
   const toggleRunning = useCallback(() => {
@@ -248,6 +268,7 @@ export function useMetronome({
     toggleRunning,
     stop,
     restartWithBpm,
+    transitionBpmAt,
     setBpm,
     stepBpm,
     tapTempo,

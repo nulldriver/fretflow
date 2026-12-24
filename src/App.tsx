@@ -114,6 +114,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     onStartMetronome: metronome.start,
     onStopMetronome: metronome.stop,
     onRestartWithBpm: metronome.restartWithBpm,
+    onTransitionBpm: metronome.transitionBpmAt,
     onSetBpm: metronome.setBpm,
   });
 
@@ -257,7 +258,21 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
               routineLibrary.createRoutine(routine);
             }}
             onUpdateRoutine={(routine) => {
-              routineLibrary.updateRoutine(routine);
+              const isEditingActive = routine.id === routineLibrary.activeRoutineId;
+              if (isEditingActive && practiceRoutine.isActive) {
+                practiceRoutine.stop();
+              }
+              const updated = routineLibrary.updateRoutine(routine);
+              if (isEditingActive && updated) {
+                const roundIdx = Math.min(
+                  practiceRoutine.state.tempoRoundIndex,
+                  Math.max(0, updated.tempoLevels.length - 1),
+                );
+                const nextBpm = updated.tempoLevels[roundIdx];
+                if (nextBpm !== undefined) {
+                  metronome.setBpm(nextBpm);
+                }
+              }
             }}
             onDuplicateRoutine={(id) => {
               routineLibrary.duplicateRoutine(id);

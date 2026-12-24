@@ -35,6 +35,7 @@ export interface PracticeRoutinePanelProps {
   readonly fretboardWood: FretboardWoodId;
   readonly peekNotes: boolean;
   readonly subdivision: number;
+  readonly countInEnabled?: boolean;
   readonly onSelectRoutine: (routineId: string) => void;
   readonly onNewRoutine: () => void;
   readonly onEditRoutine: (routine: PracticeRoutine) => void;
@@ -74,6 +75,7 @@ export const PracticeRoutinePanel: React.FC<PracticeRoutinePanelProps> = ({
   fretboardWood,
   peekNotes,
   subdivision,
+  countInEnabled = false,
   onSelectRoutine,
   onNewRoutine,
   onEditRoutine,
@@ -124,8 +126,11 @@ export const PracticeRoutinePanel: React.FC<PracticeRoutinePanelProps> = ({
   }, [segments]);
 
   const estimatedSec = useMemo(
-    () => (activeRoutine ? estimateRoutineDurationSec(activeRoutine, subdivision, 0, beats) : 0),
-    [activeRoutine, subdivision, beats],
+    () =>
+      activeRoutine
+        ? estimateRoutineDurationSec(activeRoutine, subdivision, countInEnabled ? 1 : 0, beats)
+        : 0,
+    [activeRoutine, subdivision, countInEnabled, beats],
   );
 
   const seqLength = currentSegment?.sequence.length ?? 0;

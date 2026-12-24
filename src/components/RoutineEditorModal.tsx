@@ -23,6 +23,7 @@ export interface RoutineEditorModalProps {
   readonly accidentalStyle: AccidentalStyle;
   readonly subdivision: SubdivisionValue;
   readonly beatsPerBar: number;
+  readonly countInEnabled?: boolean;
   readonly onSave: (routine: PracticeRoutine) => void;
   readonly onClose: () => void;
 }
@@ -85,6 +86,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
   accidentalStyle,
   subdivision,
   beatsPerBar,
+  countInEnabled = false,
   onSave,
   onClose,
 }) => {
@@ -162,8 +164,9 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
   }, [initialRoutine?.id, name, description, tempoLevels, steps]);
 
   const estimatedSec = useMemo(
-    () => estimateRoutineDurationSec(draftRoutine, subdivision, 0, beatsPerBar),
-    [draftRoutine, subdivision, beatsPerBar],
+    () =>
+      estimateRoutineDurationSec(draftRoutine, subdivision, countInEnabled ? 1 : 0, beatsPerBar),
+    [draftRoutine, subdivision, countInEnabled, beatsPerBar],
   );
 
   const canSave = name.trim().length > 0 && tempoLevels.length > 0 && steps.length > 0;

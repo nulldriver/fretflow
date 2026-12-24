@@ -59,7 +59,9 @@ export function useKeyboardShortcuts({
       if (activeView === 'learn') {
         if (e.code === 'Space' && !isButtonFocused) {
           e.preventDefault();
-          onToggleLearn();
+          if (!e.repeat) {
+            onToggleLearn();
+          }
         } else if (e.code === 'ArrowRight') {
           e.preventDefault();
           onStepLearn();
@@ -76,7 +78,9 @@ export function useKeyboardShortcuts({
       } else if (activeView === 'practice') {
         if (e.code === 'Space' && !isButtonFocused && onToggleRoutine) {
           e.preventDefault();
-          onToggleRoutine();
+          if (!e.repeat) {
+            onToggleRoutine();
+          }
         } else if (e.code === 'ArrowRight' && onNextRoutineStep) {
           e.preventDefault();
           onNextRoutineStep();

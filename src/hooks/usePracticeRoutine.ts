@@ -35,6 +35,7 @@ interface UsePracticeRoutineParams {
   readonly onStartMetronome: () => void;
   readonly onStopMetronome: () => void;
   readonly onRestartWithBpm: (bpm: number) => void;
+  readonly onTransitionBpm?: (bpm: number, boundaryTime: number, boundaryStepInBar: number) => void;
   readonly onSetBpm: (bpm: number) => void;
 }
 
@@ -61,6 +62,7 @@ export function usePracticeRoutine({
   onStartMetronome,
   onStopMetronome,
   onRestartWithBpm,
+  onTransitionBpm,
   onSetBpm,
 }: UsePracticeRoutineParams) {
   const segments = useMemo<RoutineSegment[]>(
@@ -208,7 +210,11 @@ export function usePracticeRoutine({
         const firstSeg = currentSegments[0];
         if (!firstSeg || firstSeg.sequence.length === 0) return;
 
-        onSetBpm(nextBpm);
+        if (onTransitionBpm) {
+          onTransitionBpm(nextBpm, tick.time, tick.stepInBar);
+        } else {
+          onSetBpm(nextBpm);
+        }
 
         if (countInRef.current) {
           const totalCountSteps = tick.beatsPerBar * subdivRef.current;
@@ -242,7 +248,7 @@ export function usePracticeRoutine({
       });
       onStopMetronome();
     },
-    [commit, emitNote, onSetBpm, onStopMetronome],
+    [commit, emitNote, onSetBpm, onStopMetronome, onTransitionBpm],
   );
 
   const startFrom = useCallback(
@@ -497,6 +503,18 @@ export function usePracticeRoutine({
       }
     }
   }, [routineId, segments.length, routine?.tempoLevels.length, commit, onStopMetronome]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden) return;
+      const phase = stateRef.current.phase;
+      if (phase === 'playing' || phase === 'count-in') {
+        stop();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [stop]);
 
   const currentSegment = segments[state.segmentIndex] ?? null;
   const currentBpm = routine?.tempoLevels[state.tempoRoundIndex] ?? 100;

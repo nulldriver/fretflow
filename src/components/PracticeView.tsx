@@ -247,6 +247,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         fretboardWood={fretboardWood}
         peekNotes={routinePeekNotes}
         subdivision={subdivision}
+        countInEnabled={countInEnabled}
         onSelectRoutine={onSelectRoutine}
         onNewRoutine={() => openEditor(null)}
         onEditRoutine={(routine) => openEditor(routine)}
@@ -270,6 +271,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         accidentalStyle={accidentalStyle}
         subdivision={subdivision}
         beatsPerBar={beats}
+        countInEnabled={countInEnabled}
         onSave={handleSaveRoutine}
         onClose={closeEditor}
       />
