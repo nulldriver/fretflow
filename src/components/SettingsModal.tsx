@@ -73,6 +73,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const titleId = useId();
   const [aboutOpen, setAboutOpen] = useState(defaultAboutOpen);
   const [fretboardOpen, setFretboardOpen] = useState(defaultFretboardOpen);
 
@@ -90,13 +91,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   return (
     <dialog
       ref={dialogRef}
+      aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
       className="app-dialog bg-surface text-ink-primary dark:bg-surface dark:text-ink-primary m-auto w-[min(30rem,calc(100%-2rem))] rounded-lg border border-white/16 p-5.5 shadow-[0_20px_50px_rgba(0,0,0,0.55)] dark:border-white/16"
     >
-      <h2 className="m-0 mb-3.5 text-[1.15rem] font-bold">Settings</h2>
+      <h2 id={titleId} className="m-0 mb-3.5 text-[1.15rem] font-bold">
+        Settings
+      </h2>
 
       <div className="mb-4.5 flex flex-col gap-2.5">
         <CollapsibleSection

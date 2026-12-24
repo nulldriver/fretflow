@@ -27,6 +27,7 @@ describe('SettingsModal', () => {
   it('renders Settings heading with About StringHabit above Fretboard', () => {
     renderModal();
 
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
 
     const aboutBtn = screen.getByRole('button', { name: 'About StringHabit' });
