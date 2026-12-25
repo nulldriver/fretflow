@@ -1,3 +1,10 @@
+## Branch naming
+
+Name branches from `main` using `<type>/<short-kebab-description>` matching the scope of the change (for example, `feat/chord-trainer`, `fix/tuner-octave-jump`, or `chore/update-deps`).
+
+- Branch names are sanitized into GitHub Pages preview URL slugs (`/branches/<slug>/`).
+- If working in an auto-named worktree branch that does not match the change, rename it with `git branch -m <type>/<short-kebab-description>` before pushing and opening a pull request.
+
 ## Commit messages
 
 When creating a Git commit, follow Conventional Commits:
