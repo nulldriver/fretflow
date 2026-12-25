@@ -1,6 +1,11 @@
 import React, { useMemo } from 'react';
 import { DEFAULT_FRETBOARD_WOOD, type FretboardWoodId } from '../data/presets';
-import type { PatternNote, PatternPosition, RoutineSegment } from '../engine/patterns';
+import {
+  getSequencePatternShortLabel,
+  type PatternNote,
+  type PatternPosition,
+  type RoutineSegment,
+} from '../engine/patterns';
 import {
   STRINGS,
   formatNote,
@@ -181,6 +186,11 @@ export const RoutineFretboard: React.FC<RoutineFretboardProps> = ({
           {fretSpanLabel && (
             <span className="border-amber/36 bg-amber/12 text-amber-bright dark:border-amber/36 dark:bg-amber/12 dark:text-amber-bright inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[0.73rem] font-semibold">
               {fretSpanLabel}
+            </span>
+          )}
+          {segment?.playbackOrder === 'sequenced' && (
+            <span className="border-cyan/40 bg-cyan/14 text-cyan inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[0.73rem] font-semibold">
+              Sequenced · {getSequencePatternShortLabel(segment.sequencePattern)}
             </span>
           )}
           {segment?.notes && (

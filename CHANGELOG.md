@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added a per-exercise **Linear / Sequenced** playback order toggle for scale steps in the **Routine Editor**, with selectable **3s (1-2-3)**, **4s (1-2-3-4)**, and **Thirds (1-3)** melodic sequence patterns and live routine badges.
+
+### Changed
+
+- Changed **Practice** screen defaults so **Accent Beat 1** starts off (independent of the **Metronome** tab) and **Guide Tone** starts on.
+- Changed the default direction for **Spider / Finger Warmup** exercises (including the built-in **Morning Warmup** routine and new warmup steps) to **Asc & Desc**.
+
 ## [2.3.0] - 2026-12-24
 
 ### Added

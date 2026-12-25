@@ -7,6 +7,7 @@ import {
 } from '../data/presets';
 import {
   estimateRoutineDurationSec,
+  getSequencePatternShortLabel,
   type PracticeRoutine,
   type RoutineSegment,
 } from '../engine/patterns';
@@ -527,13 +528,20 @@ export const PracticeRoutinePanel: React.FC<PracticeRoutinePanelProps> = ({
                     {isStepDone ? '✓' : group.stepIndex + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <button
-                      type="button"
-                      onClick={() => onSelectSegment(firstSegIdx)}
-                      className="text-ink-primary hover:text-emerald text-left text-[0.86rem] font-bold transition-colors"
-                    >
-                      {group.stepTitle}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onSelectSegment(firstSegIdx)}
+                        className="text-ink-primary hover:text-emerald text-left text-[0.86rem] font-bold transition-colors"
+                      >
+                        {group.stepTitle}
+                      </button>
+                      {group.segments[0]?.playbackOrder === 'sequenced' && (
+                        <span className="border-cyan/40 bg-cyan/14 text-cyan rounded-full border px-2 py-0.5 font-mono text-[0.68rem] font-semibold">
+                          Seq · {getSequencePatternShortLabel(group.segments[0].sequencePattern)}
+                        </span>
+                      )}
+                    </div>
                     {group.notes && (
                       <p className="text-ink-secondary m-0 mt-0.5 text-[0.75rem]">{group.notes}</p>
                     )}

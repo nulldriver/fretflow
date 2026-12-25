@@ -40,6 +40,7 @@ describe('RoutineEditorModal', () => {
     expect(saved.tempoLevels).toEqual([110, 220, 150]);
     expect(saved.steps).toHaveLength(2);
     expect(saved.steps[0].category).toBe('spider');
+    expect(saved.steps[0].direction).toBe('asc-desc');
     expect(saved.steps[1].category).toBe('major-3nps');
   });
 
@@ -104,10 +105,112 @@ describe('RoutineEditorModal', () => {
     const countInSummary = withCountIn.container.textContent ?? '';
 
     const extractSeconds = (text: string) => {
-      const m = text.match(/~(?:(\d+)m\s*)?(\d+)s/);
+      const m = text.match(/~(?:(\d+)m(?:\s*(\d+)s)?|(\d+)s)/);
       expect(m).not.toBeNull();
-      return Number(m![1] ?? 0) * 60 + Number(m![2]);
+      return Number(m![1] ?? 0) * 60 + Number(m![2] ?? m![3] ?? 0);
     };
     expect(extractSeconds(countInSummary)).toBeGreaterThan(extractSeconds(baseSummary));
+  });
+
+  it('defaults added Finger Warmup steps and switched spider steps to Asc & Desc', () => {
+    const onSave = vi.fn();
+
+    render(
+      <RoutineEditorModal
+        open={true}
+        initialRoutine={null}
+        accidentalStyle="sharp"
+        subdivision={1}
+        beatsPerBar={4}
+        onSave={onSave}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const nameInput = screen.getByPlaceholderText('e.g. Morning Warmup');
+    fireEvent.change(nameInput, { target: { value: 'Spider Default Test' } });
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Finger Warmup' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ 3NPS Scale' }));
+    fireEvent.change(screen.getByLabelText('Pattern type for exercise 3'), {
+      target: { value: 'spider' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }));
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    const saved = onSave.mock.calls[0][0];
+    expect(saved.steps).toHaveLength(3);
+    expect(saved.steps[0].direction).toBe('asc-desc');
+    expect(saved.steps[1].category).toBe('spider');
+    expect(saved.steps[1].direction).toBe('asc-desc');
+    expect(saved.steps[2].category).toBe('spider');
+    expect(saved.steps[2].direction).toBe('asc-desc');
+  });
+
+  it('toggles Linear and Sequenced playback order for scale steps only', () => {
+    const onSave = vi.fn();
+
+    render(
+      <RoutineEditorModal
+        open={true}
+        initialRoutine={null}
+        accidentalStyle="sharp"
+        subdivision={1}
+        beatsPerBar={4}
+        onSave={onSave}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const nameInput = screen.getByPlaceholderText('e.g. Morning Warmup');
+    fireEvent.change(nameInput, { target: { value: 'Sequenced Scale Test' } });
+
+    // Exercise 1 is a spider warmup -> no playback order toggle
+    expect(screen.queryByRole('group', { name: 'Playback order for exercise 1' })).toBeNull();
+
+    // Add a 3NPS scale step (Exercise 2)
+    fireEvent.click(screen.getByRole('button', { name: '+ 3NPS Scale' }));
+    const orderGroup = screen.getByRole('group', { name: 'Playback order for exercise 2' });
+    expect(orderGroup).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Sequence pattern for exercise 2' })).toBeNull();
+
+    const extractSeconds = (text: string) => {
+      const m = text.match(/~(?:(\d+)m(?:\s*(\d+)s)?|(\d+)s)/);
+      expect(m).not.toBeNull();
+      return Number(m![1] ?? 0) * 60 + Number(m![2] ?? m![3] ?? 0);
+    };
+    const linearDuration = extractSeconds(document.body.textContent ?? '');
+
+    // Switch to Sequenced -> sequence pattern selector appears and duration increases
+    fireEvent.click(screen.getByRole('button', { name: 'Sequenced' }));
+    const seqGroup = screen.getByRole('group', { name: 'Sequence pattern for exercise 2' });
+    expect(seqGroup).toBeTruthy();
+    expect(screen.getByRole('button', { name: '3s (1-2-3)' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('button', { name: '4s (1-2-3-4)' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Thirds (1-3)' }));
+    expect(screen.getByRole('button', { name: 'Thirds (1-3)' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    const sequencedDuration = extractSeconds(document.body.textContent ?? '');
+    expect(sequencedDuration).toBeGreaterThan(linearDuration);
+
+    // Save sequenced step
+    fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    const savedSeq = onSave.mock.calls[0][0];
+    expect(savedSeq.steps[0].playbackOrder).toBeUndefined();
+    expect(savedSeq.steps[1].playbackOrder).toBe('sequenced');
+    expect(savedSeq.steps[1].sequencePattern).toBe('thirds');
+
+    // Toggle back to Linear -> sequence selector hides and sequencePattern is omitted on save
+    fireEvent.click(screen.getByRole('button', { name: 'Linear' }));
+    expect(screen.queryByRole('group', { name: 'Sequence pattern for exercise 2' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save Routine' }));
+    const savedLinear = onSave.mock.calls[1][0];
+    expect(savedLinear.steps[1].playbackOrder).toBe('linear');
+    expect(savedLinear.steps[1].sequencePattern).toBeUndefined();
   });
 });

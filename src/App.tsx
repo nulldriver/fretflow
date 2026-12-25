@@ -46,8 +46,9 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
   const [settingsDefaultAbout, setSettingsDefaultAbout] = useState(() => !prefs.hasSeenWelcome);
   const [settingsSession, setSettingsSession] = useState(0);
 
+  const [practiceAccentBeat1, setPracticeAccentBeat1] = useState(false);
   const [countInEnabled, setCountInEnabled] = useState(true);
-  const [guideToneEnabled, setGuideToneEnabled] = useState(false);
+  const [guideToneEnabled, setGuideToneEnabled] = useState(true);
   const [routinePeekNotes, setRoutinePeekNotes] = useState(false);
   const [routineEditorOpen, setRoutineEditorOpen] = useState(false);
 
@@ -99,7 +100,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
     bpm: prefs.metroBpm,
     timeSignature: prefs.metroTimeSig,
     subdivision: prefs.metroSubdiv,
-    accentBeat1: prefs.metroAccentBeat1,
+    accentBeat1: activeView === 'practice' ? practiceAccentBeat1 : prefs.metroAccentBeat1,
     onBpmChange: handleBpmChange,
     onVisualTick: handleMetronomeVisualTick,
   });
@@ -233,7 +234,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             bpm={prefs.metroBpm}
             timeSignature={prefs.metroTimeSig}
             subdivision={prefs.metroSubdiv}
-            accentBeat1={prefs.metroAccentBeat1}
+            accentBeat1={practiceAccentBeat1}
             countInEnabled={countInEnabled}
             guideToneEnabled={guideToneEnabled}
             accidentalStyle={prefs.accidentalStyle}
@@ -249,7 +250,7 @@ export const App: React.FC<AppProps> = ({ initialView = 'learn' }) => {
             onStepBpm={metronome.stepBpm}
             onChangeTimeSig={(metroTimeSig) => updatePrefs({ metroTimeSig })}
             onChangeSubdivision={(metroSubdiv) => updatePrefs({ metroSubdiv })}
-            onToggleAccentBeat1={() => updatePrefs({ metroAccentBeat1: !prefs.metroAccentBeat1 })}
+            onToggleAccentBeat1={() => setPracticeAccentBeat1((prev) => !prev)}
             onToggleCountIn={() => setCountInEnabled((prev) => !prev)}
             onToggleGuideTone={() => setGuideToneEnabled((prev) => !prev)}
             onToggleRoutinePeek={() => setRoutinePeekNotes((prev) => !prev)}
