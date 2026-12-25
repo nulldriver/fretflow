@@ -112,7 +112,7 @@ describe('RoutineEditorModal', () => {
     expect(extractSeconds(countInSummary)).toBeGreaterThan(extractSeconds(baseSummary));
   });
 
-  it('defaults added Finger Warmup steps and switched spider steps to Asc & Desc', () => {
+  it('defaults added Finger Warmup steps to Asc & Desc and preserves direction when converting to spider', () => {
     const onSave = vi.fn();
 
     render(
@@ -132,6 +132,7 @@ describe('RoutineEditorModal', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '+ Finger Warmup' }));
     fireEvent.click(screen.getByRole('button', { name: '+ 3NPS Scale' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ascend' })[2]);
     fireEvent.change(screen.getByLabelText('Pattern type for exercise 3'), {
       target: { value: 'spider' },
     });
@@ -145,7 +146,7 @@ describe('RoutineEditorModal', () => {
     expect(saved.steps[1].category).toBe('spider');
     expect(saved.steps[1].direction).toBe('asc-desc');
     expect(saved.steps[2].category).toBe('spider');
-    expect(saved.steps[2].direction).toBe('asc-desc');
+    expect(saved.steps[2].direction).toBe('asc');
   });
 
   it('toggles Linear and Sequenced playback order for scale steps only', () => {
