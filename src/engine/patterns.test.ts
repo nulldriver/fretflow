@@ -26,6 +26,7 @@ describe('patterns engine', () => {
     expect(DEFAULT_MORNING_ROUTINE.steps).toHaveLength(4);
     expect(DEFAULT_MORNING_ROUTINE.steps[0].category).toBe('spider');
     expect(DEFAULT_MORNING_ROUTINE.steps[0].fingerPattern).toEqual([1, 4, 2, 3]);
+    expect(DEFAULT_MORNING_ROUTINE.steps[0].direction).toBe('asc-desc');
     expect(DEFAULT_MORNING_ROUTINE.steps[1].roots).toEqual([7, 9, 11, 0, 2, 4]);
     expect(DEFAULT_MORNING_ROUTINE.steps[2].category).toBe('minor-pentatonic');
     expect(DEFAULT_MORNING_ROUTINE.steps[3].category).toBe('major-3nps');
@@ -235,7 +236,129 @@ describe('patterns engine', () => {
     });
     expect(cleaned?.tempoLevels).toEqual([40, 220]);
     expect(cleaned?.steps[0].startFret).toBe(9);
-    expect(cleaned?.steps[0].direction).toBe('asc');
+    expect(cleaned?.steps[0].direction).toBe('asc-desc');
     expect(cleaned?.steps[0].repeats).toBe(1);
+    expect(cleaned?.steps[0].playbackOrder).toBeUndefined();
+    expect(cleaned?.steps[0].sequencePattern).toBeUndefined();
+  });
+
+  it('compiles sequenced scale orders (3s, 4s, thirds) across asc, desc, and asc-desc', () => {
+    const makeMinorPent = (
+      direction: 'asc' | 'desc' | 'asc-desc',
+      playbackOrder: 'linear' | 'sequenced',
+      sequencePattern?: 'groups-of-3' | 'groups-of-4' | 'thirds',
+    ) =>
+      compileRoutineSegments({
+        id: 'seq-test',
+        name: 'Sequence Test',
+        tempoLevels: [120],
+        steps: [
+          {
+            id: 'pent',
+            title: 'A Minor Pentatonic',
+            category: 'minor-pentatonic',
+            roots: [9],
+            direction,
+            playbackOrder,
+            sequencePattern,
+            repeats: 1,
+          },
+        ],
+      })[0];
+
+    const linearAsc = makeMinorPent('asc', 'linear');
+    const n = linearAsc.sequence.length; // 12 notes
+    expect(n).toBe(12);
+    expect(linearAsc.playbackOrder).toBe('linear');
+    expect(linearAsc.sequencePattern).toBeUndefined();
+
+    // 3s ascending: (12 - 2) * 3 = 30 notes -> [0,1,2, 1,2,3, ...]
+    const threesAsc = makeMinorPent('asc', 'sequenced', 'groups-of-3');
+    expect(threesAsc.playbackOrder).toBe('sequenced');
+    expect(threesAsc.sequencePattern).toBe('groups-of-3');
+    expect(threesAsc.sequence).toHaveLength((n - 2) * 3);
+    expect(threesAsc.sequence.slice(0, 6).map((x) => [x.stringNumber, x.fret])).toEqual(
+      [0, 1, 2, 1, 2, 3].map((idx) => [
+        linearAsc.sequence[idx].stringNumber,
+        linearAsc.sequence[idx].fret,
+      ]),
+    );
+
+    // 4s descending: (12 - 3) * 4 = 36 notes -> starts from top notes reversed
+    const linearDesc = [...linearAsc.sequence].reverse();
+    const foursDesc = makeMinorPent('desc', 'sequenced', 'groups-of-4');
+    expect(foursDesc.sequence).toHaveLength((n - 3) * 4);
+    expect(foursDesc.sequence.slice(0, 8).map((x) => [x.stringNumber, x.fret])).toEqual(
+      [0, 1, 2, 3, 1, 2, 3, 4].map((idx) => [linearDesc[idx].stringNumber, linearDesc[idx].fret]),
+    );
+
+    // Thirds asc-desc: (12 - 2) * 2 * 2 = 40 notes
+    const thirdsBoth = makeMinorPent('asc-desc', 'sequenced', 'thirds');
+    expect(thirdsBoth.sequence).toHaveLength((n - 2) * 2 * 2);
+    expect(thirdsBoth.sequence.slice(0, 6).map((x) => [x.stringNumber, x.fret])).toEqual(
+      [0, 2, 1, 3, 2, 4].map((idx) => [
+        linearAsc.sequence[idx].stringNumber,
+        linearAsc.sequence[idx].fret,
+      ]),
+    );
+    expect(thirdsBoth.sequence.slice(20, 24).map((x) => [x.stringNumber, x.fret])).toEqual(
+      [0, 2, 1, 3].map((idx) => [linearDesc[idx].stringNumber, linearDesc[idx].fret]),
+    );
+  });
+
+  it('sanitizes playbackOrder and sequencePattern safely for scale and spider steps', () => {
+    const cleaned = sanitizeRoutine({
+      id: 'seq-sanitize',
+      name: 'Sanitize Seq',
+      tempoLevels: [120],
+      steps: [
+        {
+          id: 'spider-step',
+          title: 'Spider',
+          category: 'spider',
+          playbackOrder: 'sequenced',
+          sequencePattern: 'thirds',
+          direction: 'asc-desc',
+          repeats: 1,
+        },
+        {
+          id: 'scale-default',
+          title: 'Scale Default',
+          category: 'major-caged',
+          roots: [7],
+          direction: 'asc',
+          repeats: 1,
+        },
+        {
+          id: 'scale-invalid-pattern',
+          title: 'Scale Fallback',
+          category: 'major-3nps',
+          roots: [0],
+          playbackOrder: 'sequenced',
+          sequencePattern: 'sevenths',
+          direction: 'asc',
+          repeats: 1,
+        },
+        {
+          id: 'scale-valid',
+          title: 'Scale Valid',
+          category: 'minor-pentatonic',
+          roots: [9],
+          playbackOrder: 'sequenced',
+          sequencePattern: 'thirds',
+          direction: 'asc-desc',
+          repeats: 1,
+        },
+      ],
+    });
+
+    expect(cleaned?.steps[0].playbackOrder).toBeUndefined();
+    expect(cleaned?.steps[0].sequencePattern).toBeUndefined();
+    expect(cleaned?.steps[1].playbackOrder).toBe('linear');
+    expect(cleaned?.steps[1].sequencePattern).toBeUndefined();
+    expect(cleaned?.steps[2].playbackOrder).toBe('sequenced');
+    expect(cleaned?.steps[2].sequencePattern).toBe('groups-of-3');
+    expect(cleaned?.steps[3].playbackOrder).toBe('sequenced');
+    expect(cleaned?.steps[3].sequencePattern).toBe('thirds');
   });
 });

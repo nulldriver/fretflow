@@ -4,6 +4,8 @@ import {
   KEY_SEQUENCE_PRESETS,
   PATTERN_CATEGORIES,
   PATTERN_DIRECTION_OPTIONS,
+  SCALE_PLAYBACK_ORDER_OPTIONS,
+  SCALE_SEQUENCE_PATTERN_OPTIONS,
   SPIDER_PRESETS,
   createRoutineId,
   estimateRoutineDurationSec,
@@ -14,6 +16,8 @@ import {
   type PatternDirection,
   type PracticeRoutine,
   type RoutineStep,
+  type ScalePlaybackOrder,
+  type ScaleSequencePattern,
 } from '../engine/patterns';
 import { PITCH_CLASSES, formatPitchClass, type AccidentalStyle } from '../engine/theory';
 
@@ -58,7 +62,7 @@ function createStepForCategory(category: PatternCategory): EditableStep {
       roots: [],
       fingerPattern,
       startFret: 1,
-      direction: 'asc',
+      direction: 'asc-desc',
       repeats: 1,
       customTitle: false,
     };
@@ -75,6 +79,7 @@ function createStepForCategory(category: PatternCategory): EditableStep {
     category,
     roots,
     direction: 'asc-desc',
+    playbackOrder: 'linear',
     repeats: 1,
     customTitle: false,
   };
@@ -155,7 +160,12 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
               fingerPattern: normalizeFingerPattern(s.fingerPattern),
               startFret: s.startFret ?? 1,
             }
-          : {}),
+          : {
+              playbackOrder: s.playbackOrder ?? 'linear',
+              ...((s.playbackOrder ?? 'linear') === 'sequenced'
+                ? { sequencePattern: s.sequencePattern ?? 'groups-of-3' }
+                : {}),
+            }),
         direction: s.direction,
         repeats: s.repeats,
         ...(s.notes?.trim() ? { notes: s.notes.trim() } : {}),
@@ -482,9 +492,17 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                                 category: nextCat,
                                 roots: nextRoots,
                                 ...(nextFinger
-                                  ? { fingerPattern: nextFinger, startFret: prev.startFret ?? 1 }
-                                  : { fingerPattern: undefined, startFret: undefined }),
-                                direction: nextCat === 'spider' ? 'asc' : prev.direction,
+                                  ? {
+                                      fingerPattern: nextFinger,
+                                      startFret: prev.startFret ?? 1,
+                                      playbackOrder: undefined,
+                                      sequencePattern: undefined,
+                                    }
+                                  : {
+                                      fingerPattern: undefined,
+                                      startFret: undefined,
+                                      playbackOrder: prev.playbackOrder ?? 'linear',
+                                    }),
                                 title: prev.customTitle
                                   ? prev.title
                                   : generateDefaultStepTitle(nextCat, nextRoots, nextFinger),
@@ -831,6 +849,85 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                           })}
                         </div>
                       </div>
+
+                      {!isSpider && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-ink-muted text-[0.72rem] font-semibold">
+                            Order:
+                          </span>
+                          <div
+                            className="bg-surface inline-flex gap-0.5 rounded-[7px] border border-white/10 p-0.5"
+                            role="group"
+                            aria-label={`Playback order for exercise ${index + 1}`}
+                          >
+                            {SCALE_PLAYBACK_ORDER_OPTIONS.map((opt) => {
+                              const active = (step.playbackOrder ?? 'linear') === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() =>
+                                    updateStep(step.id, (prev) => ({
+                                      ...prev,
+                                      playbackOrder: opt.value as ScalePlaybackOrder,
+                                      ...(opt.value === 'sequenced'
+                                        ? {
+                                            sequencePattern: prev.sequencePattern ?? 'groups-of-3',
+                                          }
+                                        : {}),
+                                    }))
+                                  }
+                                  className={`rounded-[5px] px-2 py-0.5 text-[0.72rem] font-semibold ${
+                                    active
+                                      ? 'bg-elevated text-ink-primary'
+                                      : 'text-ink-secondary hover:text-ink-primary'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {!isSpider && (step.playbackOrder ?? 'linear') === 'sequenced' && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-ink-muted text-[0.72rem] font-semibold">
+                            Sequence:
+                          </span>
+                          <div
+                            className="bg-surface inline-flex gap-0.5 rounded-[7px] border border-white/10 p-0.5"
+                            role="group"
+                            aria-label={`Sequence pattern for exercise ${index + 1}`}
+                          >
+                            {SCALE_SEQUENCE_PATTERN_OPTIONS.map((opt) => {
+                              const active = (step.sequencePattern ?? 'groups-of-3') === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() =>
+                                    updateStep(step.id, (prev) => ({
+                                      ...prev,
+                                      sequencePattern: opt.value as ScaleSequencePattern,
+                                    }))
+                                  }
+                                  className={`rounded-[5px] px-2 py-0.5 text-[0.72rem] font-semibold ${
+                                    active
+                                      ? 'border-cyan/40 bg-cyan/18 text-cyan border'
+                                      : 'text-ink-secondary hover:text-ink-primary'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
