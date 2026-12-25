@@ -441,6 +441,7 @@ function buildScaleNotes(
     if (direction === 'desc') {
       return applyScaleSequence([...baseNotes].reverse(), sequencePattern);
     }
+    // Keep both complete halves so 3-note, 4-note, and 2-note rhythmic groupings stay aligned on the beat.
     return [
       ...applyScaleSequence(baseNotes, sequencePattern),
       ...applyScaleSequence([...baseNotes].reverse(), sequencePattern),
